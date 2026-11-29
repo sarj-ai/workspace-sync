@@ -250,9 +250,11 @@ function connector(
   residualFetch: typeof fetch = async () => json([]),
 ): GitHubManagedDeprovisionConnector {
   return new GitHubManagedDeprovisionConnector({
-    fetchImpl: (input, init) => {
+    fetchImpl: async (input, init) => {
       const url = requestUrl(input);
-      return /\/(outside_collaborators|invitations)\?/u.test(url)
+      return /\/(outside_collaborators|invitations|credential-authorizations)\?/u.test(
+        url,
+      )
         ? residualFetch(input, init)
         : fetchImpl(input, init);
     },
@@ -388,6 +390,54 @@ describe("GitHub managed deprovision connector", () => {
       fetchImpl.mock.calls.filter(([, init]) => init?.method === "DELETE"),
     ).toHaveLength(1);
   });
+
+  it.each([
+    [204, "fulfilled", "verified"],
+    [500, "rejected", "mismatch"],
+  ] as const)(
+    "completes offboarding only once SSO credential authorizations are revoked (%s)",
+    async (status, outcome, verification) => {
+      let authorized = true;
+      const fetchImpl = vi.fn<typeof fetch>(async (input) => {
+        const url = requestUrl(input);
+        if (url.endsWith("/orgs/example")) return organization();
+        if (url.endsWith("/users/octocat")) return user();
+        if (!url.endsWith("/credential-authorizations/7"))
+          return new Response(null, { status: 404 });
+        authorized = status !== 204;
+        return new Response(null, { status });
+      });
+      const residualFetch: typeof fetch = async (input) =>
+        json(
+          authorized &&
+            requestUrl(input).includes(
+              "/credential-authorizations?login=octocat&per_page=100",
+            )
+            ? [
+                { "credential_id": 7, login: GITHUB_LOGIN },
+                { "credential_id": 8, login: "another" },
+              ]
+            : [],
+        );
+      const managed = connector(fetchImpl, undefined, undefined, residualFetch);
+      const plan = deprovisionPlan();
+      await expect(managed.recover(plan)).resolves.toMatchObject({
+        kind: "mismatch",
+      });
+      const [applied] = await Promise.allSettled([
+        managed.apply(plan, dispatchReceipt()),
+      ]);
+      expect(applied.status).toBe(outcome);
+      expect(
+        fetchImpl.mock.calls
+          .filter(([, init]) => init?.method === "DELETE")
+          .map(([input]) => requestUrl(input).split("/").slice(-2).join("/")),
+      ).toEqual(["memberships/octocat", "credential-authorizations/7"]);
+      await expect(managed.recover(plan)).resolves.toMatchObject({
+        kind: verification,
+      });
+    },
+  );
 
   it("fails budget reservation before DELETE and does not classify it as an ambiguous write", async () => {
     const responses = [organization(), user(), membership()];
