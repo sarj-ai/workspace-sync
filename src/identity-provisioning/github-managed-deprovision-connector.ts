@@ -61,6 +61,10 @@ const GitHubInvitationSchema = z.object({
   email: z.email().nullish(),
   invitee: GitHubUserSchema.nullish(),
 });
+const GitHubCredentialAuthorizationSchema = z.object({
+  "credential_id": z.number().int().positive(),
+  login: GitHubLoginSchema,
+});
 const GitHubManagedDeprovisionConfigSchema = z.strictObject({
   organizationId: GitHubOrganizationIdSchema,
   organizationLogin: GitHubOrganizationLoginSchema,
@@ -153,7 +157,15 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
           providerId: this.providerId,
         };
       }
-      return { kind: "absent", providerId: this.providerId };
+      const credentialIds = await this.#credentialIds(expected.githubLogin);
+      if (credentialIds.length === 0)
+        return { kind: "absent", providerId: this.providerId };
+      // Membership removal leaves SSO credential authorizations that revive on re-entry.
+      return {
+        account: expected,
+        kind: "present",
+        providerId: this.providerId,
+      };
     }
     if (membership.role !== "member" && subject.lifecycle.kind !== "active")
       throw new GitHubUnsafeMutationError();
@@ -293,16 +305,19 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
     await beforeDispatch();
     const login = plan.target.githubLogin;
     const outcome = await providerWrite(async () => {
-      const response = await this.#fetchImpl(this.#membershipUrl(login), {
-        headers: this.#headers(),
-        method: "DELETE",
-      });
-      await response.body?.cancel();
-      if (response.status !== 204 && response.status !== 404) {
-        throw new Error(
-          `github_membership_delete_http_${String(response.status)}`,
-        );
-      }
+      await this.#delete(
+        this.#membershipUrl(login),
+        "github_membership_delete",
+      );
+      const credentialIds = await this.#credentialIds(login);
+      await Promise.all(
+        credentialIds.map(async (id) =>
+          this.#delete(
+            `${this.#credentialAuthorizationsUrl()}/${String(id)}`,
+            "github_credential_authorization_delete",
+          ),
+        ),
+      );
     });
 
     let readback: ProviderObservation;
@@ -317,6 +332,28 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
       return receiptFor(plan, this.#organizationId);
     if (outcome.kind === "uncertain") throw outcome.error;
     throw new GitHubReadbackMismatchError();
+  }
+
+  async #delete(url: string, failure: string): Promise<void> {
+    const response = await this.#fetchImpl(url, {
+      headers: this.#headers(),
+      method: "DELETE",
+    });
+    await response.body?.cancel();
+    if (response.status !== 204 && response.status !== 404)
+      throw new Error(`${failure}_http_${String(response.status)}`);
+  }
+
+  async #credentialIds(
+    login: z.output<typeof GitHubLoginSchema>,
+  ): Promise<number[]> {
+    const authorizations = await this.#listResidualSurface(
+      `${this.#credentialAuthorizationsUrl()}?login=${encodeURIComponent(login)}`,
+      GitHubCredentialAuthorizationSchema,
+    );
+    return authorizations
+      .filter((authorization) => authorization.login === login)
+      .map((authorization) => authorization["credential_id"]);
   }
 
   async #assertGoogleAuthority(
@@ -456,7 +493,7 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
     for (let page = 1; page <= 10; page += 1) {
       // eslint-disable-next-line no-await-in-loop -- Bounded serial pagination must prove complete inventory before absence.
       const response = await this.#fetchImpl(
-        `${url}?per_page=100&page=${String(page)}`,
+        `${url}${url.includes("?") ? "&" : "?"}per_page=100&page=${String(page)}`,
         {
           headers: this.#headers(),
           signal: AbortSignal.timeout(10_000),
@@ -488,6 +525,10 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
       "user-agent": "sarj-identity-provisioning",
       "x-github-api-version": "2022-11-28",
     };
+  }
+
+  #credentialAuthorizationsUrl(): string {
+    return `https://api.github.com/orgs/${encodeURIComponent(this.#organizationLogin)}/credential-authorizations`;
   }
 
   #membershipUrl(login: z.output<typeof GitHubLoginSchema>): string {

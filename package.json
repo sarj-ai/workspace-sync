@@ -1,6 +1,6 @@
 {
   "name": "@sarj-ai/workspace-sync",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": true,
   "description": "Sync profiles and access from Google Workspace",
   "license": "MIT",
@@ -994,6 +994,10 @@
     "./execution/identity-provisioning-runtime": {
       "types": "./dist/execution/identity-provisioning-runtime.d.ts",
       "import": "./dist/execution/identity-provisioning-runtime.js"
+    },
+    "./execution/github-credential-cleanup": {
+      "types": "./dist/execution/run-scheduled-git-hub-credential-cleanup.d.ts",
+      "import": "./dist/execution/run-scheduled-git-hub-credential-cleanup.js"
     },
     "./execution/create-workspace-access-audit-providers": {
       "types": "./dist/execution/create-workspace-access-audit-providers.d.ts",
