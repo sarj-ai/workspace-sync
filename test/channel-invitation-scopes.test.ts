@@ -25,6 +25,16 @@ function serviceFixture(
   kind: "private" | "public" = "public",
 ) {
   const input = fixture();
+  const googleIds = new Map([
+    ["one", "123"],
+    ["two", "456"],
+    ["contractor", "789"],
+  ]);
+  for (const user of input.activeGoogleUsers)
+    user.id = googleIds.get(user.id) ?? user.id;
+  for (const group of input.googleGroupInventory)
+    for (const member of group.members)
+      member.id = googleIds.get(member.id) ?? member.id;
   const state: SlackChannelSyncSnapshot = input.slack;
   state.scopes = [...READ_SCOPES, ...scopes];
   let managedTeams: ManagedTeamPolicy[] = [];
@@ -157,6 +167,44 @@ afterEach(() => {
 });
 
 describe("Slack invitation scope compatibility", () => {
+  it("drains mixed-user enrollment through bounded single-identity batches", async () => {
+    const f = serviceFixture(["channels:write.invites"]);
+    for (const target of f.state.channels)
+      if (target.id.startsWith("CNEW")) target.memberIds = [];
+    for (let run = 0; run < 4; run++) {
+      const start = f.invite.mock.calls.length;
+      let reservedIdentity: string | undefined;
+      const reserve = vi.fn(async (googleUserId: string) => {
+        reservedIdentity ??= googleUserId;
+        expect(googleUserId).toBe(reservedIdentity);
+      });
+      const result = await f.service.run({
+        ...RUN,
+        identityBudget: { required: true, reserve },
+      });
+      expect(result).toMatchObject({ status: "success", errors: [] });
+      expect(result.writes).toBeGreaterThan(0);
+      expect(result.writes).toBeLessThanOrEqual(5);
+      const writes = f.invite.mock.calls.slice(start);
+      const selected = new Set(writes.map(([, userId]) => userId));
+      expect(selected.size).toBe(1);
+      expect(reserve).toHaveBeenCalled();
+      expect(reservedIdentity).toBe(selected.has("UONE") ? "123" : "456");
+    }
+    expect(f.invite).toHaveBeenCalledTimes(14);
+    const enrolledChannels = f.state.channels.filter(({ id }) =>
+      id.startsWith("CNEW"),
+    );
+    for (const target of enrolledChannels)
+      expect(target.memberIds.toSorted()).toEqual(["UONE", "UTWO"]);
+    expect(
+      f.state.channels.find(({ id }) => id === "CPRIVATE")?.memberIds,
+    ).toEqual(["UONE"]);
+    expect(
+      f.state.channels.find(({ id }) => id === "CARCHIVED")?.memberIds,
+    ).toEqual(["UONE"]);
+  });
+
   it.each(["channels:write", "channels:write.invites"])(
     "converges public enrollment with %s under the existing safety ceiling",
     async (scope) => {
@@ -203,6 +251,29 @@ describe("Slack invitation scope compatibility", () => {
       expect(f.state.userGroups[0]?.channelIds).toEqual([]);
     },
   );
+
+  it("still stops unwritten invitations when channel authority changes after a verified write", async () => {
+    const f = serviceFixture(["channels:write.invites"]);
+    const invite = f.invite.getMockImplementation();
+    if (!invite) throw new Error("Fixture invitation implementation missing");
+    f.invite.mockImplementationOnce(async (...args) => {
+      await invite(...args);
+      const next = f.state.channels.find(({ id }) => id === "CNEW1");
+      const inventory = f.state.inventory.find(({ id }) => id === "CNEW1");
+      if (!next || !inventory) throw new Error("Fixture next channel missing");
+      next.isPrivate = true;
+      inventory.isPrivate = true;
+    });
+    const result = await f.service.run({
+      ...RUN,
+      identityBudget: { required: true, reserve: vi.fn(async () => undefined) },
+    });
+    expect(result).toMatchObject({ status: "failed", writes: 1 });
+    expect(f.invite).toHaveBeenCalledOnce();
+    expect(
+      f.state.channels.find(({ id }) => id === "CNEW1")?.memberIds,
+    ).not.toContain("UTWO");
+  });
 
   it.each(["groups:write", "groups:write.invites", "channels:manage"])(
     "does not admit public invitations using %s",

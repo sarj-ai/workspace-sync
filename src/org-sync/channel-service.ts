@@ -558,6 +558,7 @@ export class OrgChannelSyncService
         ),
       );
     }
+    const verifiedChannelAdditions = new Set<ChannelMembershipChange>();
     const membershipGuard = createSlackMembershipBudgetGuard({
       authority: snapshot,
       budget: options.identityBudget,
@@ -565,11 +566,13 @@ export class OrgChannelSyncService
         options.requireUnprivilegedIdentity === true ||
         options.reviewedLifecycleRemoval !== undefined,
       protectedSlackUserIds: this.#config.protectedSlackUserIds ?? [],
-      refreshAuthority: () =>
+      refreshAuthority: async () =>
         this.#refreshMembershipAuthority(
           runId,
           deadlineAt,
-          selectedChannelAdditions,
+          selectedChannelAdditions.filter(
+            (addition) => !verifiedChannelAdditions.has(addition),
+          ),
           selectedUserGroups,
         ),
       slackUserIds: [
@@ -606,6 +609,9 @@ export class OrgChannelSyncService
       deadlineAt,
       membershipGuard,
       reviewedGuard,
+      (addition) => {
+        verifiedChannelAdditions.add(addition);
+      },
     );
     if (applied.error) {
       logEvent("org_channel_sync.apply_failed", {
@@ -1038,7 +1044,9 @@ export class OrgChannelSyncService
     additions: readonly ChannelMembershipChange[],
     runId: string,
     deadlineAt: number,
-    assertLeaseActive: (slackUserIds?: readonly string[]) => Promise<void>,
+    assertLeaseActive: ((slackUserIds?: readonly string[]) => Promise<void>) & {
+      channelAdditionVerified?: (addition: ChannelMembershipChange) => void;
+    },
   ): Promise<{ error: Error | null; writes: number }> {
     const limit = this.#config.maxAutomaticChannelInvites;
     if (additions.length === 0 || limit === 0)
@@ -1070,6 +1078,7 @@ export class OrgChannelSyncService
       );
       writes += result.writes;
       if (result.error) return { error: result.error, writes };
+      assertLeaseActive.channelAdditionVerified?.(expected);
     }
     return { error: null, writes };
   }
@@ -1215,13 +1224,14 @@ export class OrgChannelSyncService
       beforeWrite(): Promise<void>;
       finalSource: SlackMembershipFinalSourceAuthority;
     },
+    channelAdditionVerified?: (addition: ChannelMembershipChange) => void,
   ): Promise<{ error: Error | null; writes: number }> {
     const leaseRepository = this.#leaseRepository;
     const execution = await withResourceLease(
       leaseRepository,
       SLACK_USER_GROUPS_RESOURCE_LEASE_KEY,
       Math.max(1, deadlineAt - Date.now() + LEASE_POST_DEADLINE_FENCE_MS),
-      (lease) =>
+      async (lease) =>
         this.#applyChanges(
           plan,
           selectedChannelRename,
@@ -1248,6 +1258,7 @@ export class OrgChannelSyncService
             {
               membershipBudgetRequired: membershipGuard !== undefined,
               reviewedFinalSource: reviewedGuard?.finalSource,
+              channelAdditionVerified,
             },
           ),
         ),
@@ -3360,8 +3371,14 @@ function selectAutomaticChannelAdditions(
   selectedChannelRename: ChannelRenameChange | null,
   limit: number,
 ): ChannelMembershipChange[] {
+  const slackUserId =
+    selectedChannelRename === null ? plan.additions[0]?.slackUserId : undefined;
   const selected =
-    selectedChannelRename === null ? plan.additions.slice(0, limit) : [];
+    slackUserId === undefined
+      ? []
+      : plan.additions
+          .filter((addition) => addition.slackUserId === slackUserId)
+          .slice(0, limit);
   const deferred = plan.additions.length - selected.length;
   if (deferred > 0) {
     plan.warnings.push(

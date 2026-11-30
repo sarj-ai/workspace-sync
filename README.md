@@ -9,7 +9,7 @@ Sync profiles and access from Google Workspace.
 Node.js >=24.0.0:
 
 ```sh
-pnpm add https://github.com/sarj-ai/workspace-sync/releases/download/v0.10.1/sarj-ai-workspace-sync-0.10.1.tgz zod@4.6.7
+pnpm add https://github.com/sarj-ai/workspace-sync/releases/download/v0.10.2/sarj-ai-workspace-sync-0.10.2.tgz zod@4.6.7
 ```
 
 Start with the [read-only example](https://sarj.ai/engineering/projects/workspace-sync/configuration/).
