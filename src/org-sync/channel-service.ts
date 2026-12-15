@@ -2552,10 +2552,12 @@ function selectUserGroupsForWrite(
     )
     .filter(
       (candidate): candidate is SlackUserGroupReconciliation =>
-        candidate !== null &&
-        candidate.memberRemovals.every(
-          ({ slackUserId }) => !protectedSlackUserIds.has(slackUserId),
-        ),
+        candidate !== null,
+    )
+    .filter((candidate) =>
+      candidate.memberRemovals.every(
+        ({ slackUserId }) => !protectedSlackUserIds.has(slackUserId),
+      ),
     )
     .map((candidate) =>
       contractorOnlyGate

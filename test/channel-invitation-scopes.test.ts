@@ -178,7 +178,10 @@ describe("Slack invitation scope compatibility", () => {
     for (let run = 0; run < 2; run++) {
       const result = await f.service.run({
         ...RUN,
-        identityBudget: { required: true, reserve: vi.fn(async () => {}) },
+        identityBudget: {
+          required: true,
+          reserve: vi.fn(async () => undefined),
+        },
       });
       expect(result).toMatchObject({ status: "success", errors: [] });
       pendingForAdmin = result.additions.filter(
@@ -188,10 +191,8 @@ describe("Slack invitation scope compatibility", () => {
     expect(pendingForAdmin).toBe(7);
     const invited = new Set(f.invite.mock.calls.map(([, userId]) => userId));
     expect(invited).toEqual(new Set(["UTWO"]));
-    for (const target of f.state.channels.filter(({ id }) =>
-      id.startsWith("CNEW"),
-    ))
-      expect(target.memberIds).toEqual(["UTWO"]);
+    const enrolled = f.state.channels.filter(({ id }) => id.startsWith("CNEW"));
+    for (const target of enrolled) expect(target.memberIds).toEqual(["UTWO"]);
   });
 
   it("drains mixed-user enrollment through bounded single-identity batches", async () => {
