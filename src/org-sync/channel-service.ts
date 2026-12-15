@@ -398,8 +398,10 @@ export class OrgChannelSyncService
     lifecycleEvidence?: LifecycleRemovalEvidence,
   ): Promise<OrgChannelSyncRunReport> {
     const { plan } = snapshot;
+    const selectionConfig = this.#selectionConfig(snapshot);
     let selectedUserGroups = await this.#selectReviewedOrAutomaticGroups(
       plan,
+      selectionConfig,
       options,
       runId,
       deadlineAt,
@@ -410,7 +412,9 @@ export class OrgChannelSyncService
         ({ slackUserId }) => slackUserId,
       ),
     );
-    const protectedSlackUserIds = new Set(this.#config.protectedSlackUserIds);
+    const protectedSlackUserIds = new Set(
+      selectionConfig.protectedSlackUserIds,
+    );
     const {
       eligibleCandidates: eligibleProvenanceCandidates,
       repositoryCandidates: provenanceCandidates,
@@ -443,6 +447,7 @@ export class OrgChannelSyncService
       plan,
       null,
       this.#config.maxAutomaticChannelInvites,
+      protectedSlackUserIds,
     );
     ({ selectedProvenanceChannelRemovals, selectedUserGroups } =
       isolateChannelInvitationWork(
@@ -466,7 +471,10 @@ export class OrgChannelSyncService
           )
         : null;
     appendUserGroupSelectionWarnings(plan, this.#config, options.allowRemovals);
-    appendProtectedAdditionWarnings(plan, this.#config.protectedSlackUserIds);
+    appendProtectedAdditionWarnings(
+      plan,
+      selectionConfig.protectedSlackUserIds,
+    );
     appendSelectedContractorRemainderWarnings(
       plan,
       selectedUserGroups,
@@ -629,19 +637,32 @@ export class OrgChannelSyncService
     return finishReport(report("success", applied.writes));
   }
 
+  /*
+   * Slack admins, owners, guests, bots and unmatched identities are never
+   * written automatically. Defer their changes for review instead of letting
+   * the membership identity guard fail the whole run.
+   */
+  #selectionConfig(snapshot: SnapshotPlan): OrgChannelSyncConfig {
+    const configured = this.#config.protectedSlackUserIds ?? [];
+    const privileged = privilegedSlackMembershipIds(snapshot, configured);
+    return privileged.length === 0
+      ? this.#config
+      : {
+          ...this.#config,
+          protectedSlackUserIds: [...new Set([...configured, ...privileged])],
+        };
+  }
+
   async #selectReviewedOrAutomaticGroups(
     plan: OrgChannelPlan,
+    config: OrgChannelSyncConfig,
     options: OrgChannelSyncRunOptions,
     runId: string,
     deadlineAt: number,
     lifecycleEvidence?: LifecycleRemovalEvidence,
   ) {
     if (options.reviewedLifecycleRemoval === undefined)
-      return selectUserGroupsForWrite(
-        plan,
-        this.#config,
-        options.allowRemovals,
-      );
+      return selectUserGroupsForWrite(plan, config, options.allowRemovals);
     return [
       selectReviewedSlackLifecycleRemoval(
         plan.userGroups,
@@ -1449,9 +1470,11 @@ export class OrgChannelSyncService
       expected.memberAdditions.length > 0 ||
       expected.channelRemovals.length > 0 ||
       expected.memberRemovalAuthority !== "explicit_google_lifecycle"
-        ? selectUserGroupsForWrite(fresh.plan, this.#config, true).find(
-            (group) => group.handle === expected.handle,
-          )
+        ? selectUserGroupsForWrite(
+            fresh.plan,
+            this.#selectionConfig(fresh),
+            true,
+          ).find((group) => group.handle === expected.handle)
         : fresh.plan.userGroups.find(
             (group) => group.handle === expected.handle,
           );
@@ -1829,7 +1852,7 @@ export class OrgChannelSyncService
     );
     const freshSelectedUserGroups = selectUserGroupsForWrite(
       fresh.plan,
-      this.#config,
+      this.#selectionConfig(fresh),
       false,
     );
     if (
@@ -2531,6 +2554,11 @@ function selectUserGroupsForWrite(
       (candidate): candidate is SlackUserGroupReconciliation =>
         candidate !== null,
     )
+    .filter((candidate) =>
+      candidate.memberRemovals.every(
+        ({ slackUserId }) => !protectedSlackUserIds.has(slackUserId),
+      ),
+    )
     .map((candidate) =>
       contractorOnlyGate
         ? contractorOnlyMemberRemovalCandidate(
@@ -2982,8 +3010,8 @@ function appendProtectedAdditionWarnings(
   const protectedIds = new Set(protectedSlackUserIds);
   for (const group of plan.userGroups) {
     if (
-      !group.memberAdditions.some(({ slackUserId }) =>
-        protectedIds.has(slackUserId),
+      ![...group.memberAdditions, ...group.memberRemovals].some(
+        ({ slackUserId }) => protectedIds.has(slackUserId),
       )
     )
       continue;
@@ -3370,13 +3398,17 @@ function selectAutomaticChannelAdditions(
   plan: OrgChannelPlan,
   selectedChannelRename: ChannelRenameChange | null,
   limit: number,
+  protectedSlackUserIds: ReadonlySet<string> = new Set(),
 ): ChannelMembershipChange[] {
+  const eligible = plan.additions.filter(
+    ({ slackUserId }) => !protectedSlackUserIds.has(slackUserId),
+  );
   const slackUserId =
-    selectedChannelRename === null ? plan.additions[0]?.slackUserId : undefined;
+    selectedChannelRename === null ? eligible[0]?.slackUserId : undefined;
   const selected =
     slackUserId === undefined
       ? []
-      : plan.additions
+      : eligible
           .filter((addition) => addition.slackUserId === slackUserId)
           .slice(0, limit);
   const deferred = plan.additions.length - selected.length;
@@ -3789,4 +3821,40 @@ function sameRename(
 
 function toError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
+}
+
+function privilegedSlackMembershipIds(
+  snapshot: SnapshotPlan,
+  protectedSlackUserIds: readonly string[],
+): string[] {
+  const candidates = new Set([
+    ...snapshot.plan.additions.map(({ slackUserId }) => slackUserId),
+    ...snapshot.plan.userGroups.flatMap((group) =>
+      [...group.memberAdditions, ...group.memberRemovals].map(
+        ({ slackUserId }) => slackUserId,
+      ),
+    ),
+  ]);
+  return [...candidates].filter((slackUserId) => {
+    if (protectedSlackUserIds.includes(slackUserId)) return false;
+    const member = snapshot.slackMembers.find(({ id }) => id === slackUserId);
+    if (member === undefined) return false;
+    return (
+      [
+        member.deleted,
+        member["is_admin"],
+        member["is_owner"],
+        member["is_primary_owner"],
+        member["is_bot"],
+        member["is_app_user"],
+        member["is_restricted"],
+        member["is_ultra_restricted"],
+      ].some((flag) => flag === true) ||
+      [
+        member["enterprise_user"]?.["is_admin"],
+        member["enterprise_user"]?.["is_owner"],
+        member["enterprise_user"]?.["is_primary_owner"],
+      ].some((flag) => flag === true)
+    );
+  });
 }
