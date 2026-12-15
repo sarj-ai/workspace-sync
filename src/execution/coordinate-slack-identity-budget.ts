@@ -1,5 +1,5 @@
 import type { WorkspaceDirectoryPlan } from "./contracts.ts";
-import { isScheduledSlackUserGroupReconciliation } from "./scheduled-slack-membership-addition.ts";
+import { isScheduledSlackAccessReconciliation } from "./scheduled-slack-membership-addition.ts";
 
 type Profiles = WorkspaceDirectoryPlan["branches"][0];
 type Channels = WorkspaceDirectoryPlan["branches"][2];
@@ -21,7 +21,7 @@ export function coordinateSlackIdentityBudget(
     )
   )
     return { profiles, channels };
-  if (!isScheduledSlackUserGroupReconciliation(channels)) {
+  if (!isScheduledSlackAccessReconciliation(channels)) {
     return {
       profiles,
       channels: {

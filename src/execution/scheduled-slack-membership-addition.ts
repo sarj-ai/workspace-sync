@@ -6,6 +6,7 @@ import type { WorkspaceDirectoryPlan } from "./contracts.ts";
 type SlackAccessPlan = WorkspaceDirectoryPlan["branches"][2];
 
 export const MAX_SCHEDULED_SLACK_MEMBER_ADDITIONS = 5;
+export const MAX_SCHEDULED_SLACK_CHANNEL_INVITATIONS = 5;
 
 /* A bounded batch may be added to one existing, immutable automation-owned Slack group. */
 export function isScheduledSlackMembershipAddition(
@@ -56,6 +57,59 @@ export function isScheduledSlackMembershipAddition(
     return false;
   }
   return true;
+}
+
+/* A Slack access batch that a scheduled tick may apply without operator review. */
+export function isScheduledSlackAccessReconciliation(
+  branch: SlackAccessPlan,
+): boolean {
+  return (
+    isScheduledSlackUserGroupReconciliation(branch) ||
+    isScheduledSlackPublicChannelInvitation(branch)
+  );
+}
+
+/*
+ * One identity's bounded invitations to public channels grant no access the
+ * member could not already take by joining, so they need no operator review.
+ */
+export function isScheduledSlackPublicChannelInvitation(
+  branch: SlackAccessPlan,
+): boolean {
+  if (
+    branch.execution !== "managed" ||
+    branch.selectedChannelRename !== null ||
+    branch.selectedProvenanceChannelRemovals.length > 0 ||
+    branch.selectedRemovalCount !== 0 ||
+    branch.selectedUserGroups.length > 0 ||
+    branch.selectedChannelAdditions.length === 0 ||
+    branch.selectedChannelAdditions.length >
+      MAX_SCHEDULED_SLACK_CHANNEL_INVITATIONS
+  ) {
+    return false;
+  }
+  const [first] = branch.selectedChannelAdditions;
+  const channelIds = branch.selectedChannelAdditions.map(
+    ({ channelId }) => channelId,
+  );
+  return (
+    first !== undefined &&
+    new Set(channelIds).size === channelIds.length &&
+    branch.selectedChannelAdditions.every(
+      (selected) =>
+        !selected.isPrivate &&
+        selected.slackUserId === first.slackUserId &&
+        selected.identity === first.identity &&
+        branch.additions.some(
+          (pending) =>
+            pending.channelId === selected.channelId &&
+            pending.channelName === selected.channelName &&
+            pending.identity === selected.identity &&
+            !pending.isPrivate &&
+            pending.slackUserId === selected.slackUserId,
+        ),
+    )
+  );
 }
 
 /* One signed, immutable, Google-authoritative Slack user-group batch is safe to schedule. */

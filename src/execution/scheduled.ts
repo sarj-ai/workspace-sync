@@ -51,7 +51,7 @@ import type {
   WorkspaceScheduleStart,
   WorkspaceScheduleTick,
 } from "./schedule-health-contracts.ts";
-import { isScheduledSlackUserGroupReconciliation } from "./scheduled-slack-membership-addition.ts";
+import { isScheduledSlackAccessReconciliation } from "./scheduled-slack-membership-addition.ts";
 import {
   launchWorkspaceDirectoryWorkflow,
   workspaceDirectoryExecutionId,
@@ -871,7 +871,7 @@ function scheduledAuthorizedActionsAreSafe(
     authorizedActionIds.includes(
       WORKSPACE_DIRECTORY_SLACK_GROUPS_CHANNELS_ACTION_ID,
     ) &&
-    !isScheduledSlackUserGroupReconciliation(directoryPlan.branches[2])
+    !isScheduledSlackAccessReconciliation(directoryPlan.branches[2])
   )
     return false;
   return authorizedActionIds.every(scheduledExecutionAllowsApply);
@@ -1095,7 +1095,7 @@ function scheduledSelectionAllowsApply(
     case WORKSPACE_DIRECTORY_FANOUT_ACTION_ID:
       return githubIdentityUpdateCount(directoryPlan) === 0;
     case WORKSPACE_DIRECTORY_SLACK_GROUPS_CHANNELS_ACTION_ID:
-      return isScheduledSlackUserGroupReconciliation(directoryPlan.branches[2]);
+      return isScheduledSlackAccessReconciliation(directoryPlan.branches[2]);
     case WORKSPACE_DIRECTORY_ACTION_IDS.driveOrgChart:
     case WORKSPACE_DIRECTORY_ACTION_IDS.githubAccess:
     case WORKSPACE_DIRECTORY_ACTION_IDS.slackProfiles:
@@ -1179,9 +1179,7 @@ function scheduledParentRiskAcknowledged(
     directoryPlan,
     parentEnabled,
   );
-  const slack = isScheduledSlackUserGroupReconciliation(
-    directoryPlan.branches[2],
-  );
+  const slack = isScheduledSlackAccessReconciliation(directoryPlan.branches[2]);
   const sentry = isScheduledSentryMemberships(
     signedPlan,
     directoryPlan,
