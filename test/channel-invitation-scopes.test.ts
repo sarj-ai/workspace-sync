@@ -167,6 +167,33 @@ afterEach(() => {
 });
 
 describe("Slack invitation scope compatibility", () => {
+  it("defers a privileged identity instead of failing the run", async () => {
+    const f = serviceFixture(["channels:write.invites"]);
+    for (const target of f.state.channels)
+      if (target.id.startsWith("CNEW")) target.memberIds = [];
+    const admin = f.state.members.find(({ id }) => id === "UONE");
+    if (admin === undefined) throw new Error("Fixture member missing");
+    admin["is_admin"] = true;
+    let pendingForAdmin = 0;
+    for (let run = 0; run < 2; run++) {
+      const result = await f.service.run({
+        ...RUN,
+        identityBudget: { required: true, reserve: vi.fn(async () => {}) },
+      });
+      expect(result).toMatchObject({ status: "success", errors: [] });
+      pendingForAdmin = result.additions.filter(
+        ({ slackUserId }) => slackUserId === "UONE",
+      ).length;
+    }
+    expect(pendingForAdmin).toBe(7);
+    const invited = new Set(f.invite.mock.calls.map(([, userId]) => userId));
+    expect(invited).toEqual(new Set(["UTWO"]));
+    for (const target of f.state.channels.filter(({ id }) =>
+      id.startsWith("CNEW"),
+    ))
+      expect(target.memberIds).toEqual(["UTWO"]);
+  });
+
   it("drains mixed-user enrollment through bounded single-identity batches", async () => {
     const f = serviceFixture(["channels:write.invites"]);
     for (const target of f.state.channels)
