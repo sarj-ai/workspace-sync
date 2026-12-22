@@ -31,8 +31,15 @@ const MAX_GROUP_PAGES = 20;
 const MAX_MEMBER_PAGES = 20;
 const MAX_RECURSIVE_GROUPS = 50;
 
+// Google lists its own dynamic system groups, such as "Work agents", with an
+// opaque key instead of an address. They cannot be managed by email.
+const NonEmailableGroupSchema = z
+  .object({ email: z.string().regex(/^[^@]+$/u), id: z.string().min(1) })
+  .transform(() => null);
 const GroupsPageSchema = z.object({
-  groups: z.array(GoogleGroupIdentitySchema).default([]),
+  groups: z
+    .array(z.union([NonEmailableGroupSchema, GoogleGroupIdentitySchema]))
+    .default([]),
   nextPageToken: z.string().optional(),
 });
 export interface IGoogleGroupsClient {
@@ -561,7 +568,7 @@ export class GoogleGroupsClient implements IGoogleGroupsClient {
       );
       // eslint-disable-next-line no-await-in-loop -- The current response body must be parsed before its next-page token is available.
       const parsed = GroupsPageSchema.parse(await response.json());
-      groups.push(...parsed.groups);
+      groups.push(...parsed.groups.filter((group) => group !== null));
       pageToken = parsed.nextPageToken ?? "";
     } while (pageToken);
     return groups.toSorted((left, right) =>

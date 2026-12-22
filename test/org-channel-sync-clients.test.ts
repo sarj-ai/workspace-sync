@@ -563,6 +563,32 @@ describe("Google Groups read-only client", () => {
     expect(membershipReads).toBe(0);
   });
 
+  it("omits Google system groups that have no address from the inventory", async () => {
+    const client = await concurrentGroupsClient(async () =>
+      Response.json({
+        groups: [
+          { email: "a".repeat(64), id: "system-group-id" },
+          { email: "team-eng@company.test", id: "team-group-id" },
+        ],
+      }),
+    );
+
+    await expect(client.listAllGroups("run-id")).resolves.toEqual([
+      { email: "team-eng@company.test", id: "team-group-id" },
+    ]);
+  });
+
+  it.each(["", "team eng@company.test", "@company.test"])(
+    "rejects an inventory containing the malformed address %j",
+    async (email) => {
+      const client = await concurrentGroupsClient(async () =>
+        Response.json({ groups: [{ email, id: "malformed-group-id" }] }),
+      );
+
+      await expect(client.listAllGroups("run-id")).rejects.toThrow("Invalid");
+    },
+  );
+
   it("authenticates with delegated group-read scope and exhausts member pagination", async () => {
     const state: GoogleFetchState = { delegatedScope: "", requests: [] };
     const client = new GoogleGroupsClient({

@@ -301,4 +301,5 @@ peerDependencyRules:
 # Exact security patches for development-only transitive advisories.
 overrides:
   css-what: 8.1.0
+  parse5@8.0.0: 8.1.1
   ws: 8.23.1
