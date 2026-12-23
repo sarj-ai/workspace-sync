@@ -1182,6 +1182,7 @@ export function createWorkspaceDirectoryRuntime(
         selectedGroupsConverged,
         selectedRenameConverged,
         selectedProvenanceRemovalsConverged,
+        slackSelectedChannelAdditionsConverged(planned, fresh),
       ].every(Boolean)
         ? slackGroupsChannelsAfterSlice(planned)
         : JsonValueSchema.parse({ planHash: fresh.planHash, state: "drifted" });
@@ -1289,6 +1290,22 @@ export function isExactContractorAdministratorRemoval(
     group.effectiveAccessAdditions.length === 0 &&
     group.memberRemovals.length === 1 &&
     removal?.slackUserId === branch.selectedIdentity.slackUserId
+  );
+}
+export function slackSelectedChannelAdditionsConverged(
+  planned: Pick<
+    WorkspaceDirectoryPlan["branches"][2],
+    "selectedChannelAdditions"
+  >,
+  fresh: Pick<WorkspaceDirectoryPlan["branches"][2], "additions">,
+): boolean {
+  return planned.selectedChannelAdditions.every(
+    (selected) =>
+      !fresh.additions.some(
+        (pending) =>
+          pending.channelId === selected.channelId &&
+          pending.slackUserId === selected.slackUserId,
+      ),
   );
 }
 export function hasSelectedSlackMembershipRemoval(

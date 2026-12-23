@@ -10,6 +10,7 @@ import {
   selectReviewedLinearProfile,
   selectReviewedSlackName,
 } from "./reviewed-name-plan.ts";
+import { isMultiIdentityChannelInvitation } from "./scheduled-slack-membership-addition.ts";
 
 export async function captureWorkspaceNameBranches(
   plan: WorkspaceDirectoryPlan,
@@ -41,7 +42,7 @@ export async function captureWorkspaceNameBranches(
     )
       ids.add(plan.branches[2].selectedIdentity.googleUserId);
     const selected =
-      ids.size > 1
+      ids.size > 1 || isMultiIdentityChannelInvitation(plan.branches[2])
         ? { kind: "service-identity-deferred" as const }
         : selectReviewedSlackName(capture, ids.values().next().value);
     branches.push(

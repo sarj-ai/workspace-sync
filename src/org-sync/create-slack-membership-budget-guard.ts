@@ -20,7 +20,10 @@ interface Authority {
 export function resolveSlackMembershipIdentities(
   authority: Authority,
   slackIds: readonly string[],
-  multipleIdentitiesError = "slack_budget_multiple_google_identities",
+  multipleIdentitiesError:
+    | string
+    | undefined = "slack_budget_multiple_google_identities",
+  publicChannelBatch = false,
 ): Map<string, GoogleUserId> {
   const emails = new Map<string, Set<string>>();
   const googleIds = new Set<string>();
@@ -51,7 +54,7 @@ export function resolveSlackMembershipIdentities(
       throw new Error("slack_budget_identity_mapping_missing_or_ambiguous");
     result.set(slackId, GoogleUserIdSchema.parse(googleId));
   }
-  if (new Set(result.values()).size > 1)
+  if (!publicChannelBatch && new Set(result.values()).size > 1)
     throw new Error(multipleIdentitiesError);
   return result;
 }
@@ -59,6 +62,7 @@ export function resolveSlackMembershipIdentities(
 export function createSlackMembershipBudgetGuard(input: {
   authority: Authority;
   budget: IdentityWriteBudget | undefined;
+  publicChannelBatch?: boolean;
   refreshAuthority(): Promise<Authority>;
   slackUserIds: readonly string[];
   requireUnprivilegedIdentity?: boolean;
@@ -71,12 +75,15 @@ export function createSlackMembershipBudgetGuard(input: {
     input.authority,
     input.slackUserIds,
     "slack_budget_plan_multiple_google_identities",
+    input.publicChannelBatch,
   );
+  const serviceSlotIdentity = pinned.values().next().value;
   if (input.requireUnprivilegedIdentity)
     assertUnprivilegedSlackMembershipIdentities(
       input.authority,
       input.slackUserIds,
       input.protectedSlackUserIds,
+      input.publicChannelBatch,
     );
   const assertFresh = async (slackUserIds: readonly string[]) => {
     const authority = await input.refreshAuthority();
@@ -84,12 +91,14 @@ export function createSlackMembershipBudgetGuard(input: {
       authority,
       slackUserIds,
       "slack_budget_write_multiple_google_identities",
+      input.publicChannelBatch,
     );
     if (input.requireUnprivilegedIdentity)
       assertUnprivilegedSlackMembershipIdentities(
         authority,
         slackUserIds,
         input.protectedSlackUserIds,
+        input.publicChannelBatch,
       );
     for (const [slackId, googleId] of refreshed) {
       if (
@@ -108,7 +117,9 @@ export function createSlackMembershipBudgetGuard(input: {
     const refreshed = await assertFresh(slackUserIds);
     await reserveIdentityWriteBudget(
       input.budget,
-      refreshed.values().next().value,
+      input.publicChannelBatch
+        ? serviceSlotIdentity
+        : refreshed.values().next().value,
     );
     await assertFresh(slackUserIds);
   };
@@ -119,8 +130,14 @@ export function assertUnprivilegedSlackMembershipIdentities(
   slackUserIds: readonly string[],
   // eslint-disable-next-line @sarj/prefer-nominal-id-types -- Both collections contain Slack user IDs; their qualifiers describe states of the same identity role.
   protectedSlackUserIds: readonly string[] = [],
+  publicChannelBatch = false,
 ): Map<string, string> {
-  const identities = resolveSlackMembershipIdentities(authority, slackUserIds);
+  const identities = resolveSlackMembershipIdentities(
+    authority,
+    slackUserIds,
+    undefined,
+    publicChannelBatch,
+  );
   for (const [slackUserId, googleUserId] of identities) {
     const user = authority.directoryUsers.find(({ id }) => id === googleUserId);
     const member = authority.slackMembers.find(({ id }) => id === slackUserId);
