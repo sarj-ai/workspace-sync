@@ -77,6 +77,7 @@ const MAX_RUN_MS = 8 * 60 * 1000;
 const MEMBERSHIP_IDENTITY_INVALID =
   "slack_membership_identity_authority_invalid";
 const WRITE_SAFETY_MARGIN_MS = 30_000;
+const MAX_IDENTITY_CHANNEL_INVITATIONS = 5;
 const LEASE_POST_DEADLINE_FENCE_MS = 30_000;
 const PROVIDER_READBACK_DEADLINE_MS = 60_000;
 const USER_GROUP_SELECTION_POLICY_VERSION = "risk_v12";
@@ -448,6 +449,7 @@ export class OrgChannelSyncService
       null,
       this.#config.maxAutomaticChannelInvites,
       protectedSlackUserIds,
+      batchableSlackUserIds(snapshot, protectedSlackUserIds),
     );
     ({ selectedProvenanceChannelRemovals, selectedUserGroups } =
       isolateChannelInvitationWork(
@@ -489,6 +491,7 @@ export class OrgChannelSyncService
       selectedProvenanceChannelRemovals,
     );
     logEvent("org_channel_sync.plan", {
+      ...(await advisoryPlanDigests(plan)),
       additions: plan.additions.length,
       "channel_renames": plan.channelRenames.length,
       errors: plan.errors.length,
@@ -567,11 +570,16 @@ export class OrgChannelSyncService
       );
     }
     const verifiedChannelAdditions = new Set<ChannelMembershipChange>();
+    const publicChannelBatch = selectsMultipleIdentities(
+      selectedChannelAdditions,
+    );
     const membershipGuard = createSlackMembershipBudgetGuard({
       authority: snapshot,
       budget: options.identityBudget,
+      publicChannelBatch,
       requireUnprivilegedIdentity:
         options.requireUnprivilegedIdentity === true ||
+        (publicChannelBatch && options.identityBudget?.required === true) ||
         options.reviewedLifecycleRemoval !== undefined,
       protectedSlackUserIds: this.#config.protectedSlackUserIds ?? [],
       refreshAuthority: async () =>
@@ -1080,6 +1088,14 @@ export class OrgChannelSyncService
         writes: 0,
       };
     }
+    if (selectsMultipleIdentities(additions)) {
+      return this.#applyPublicChannelInvitationBatch(
+        additions,
+        runId,
+        deadlineAt,
+        assertLeaseActive,
+      );
+    }
     if (!this.#slack.invite) {
       return {
         error: new Error("Slack channel invitation capability is unavailable"),
@@ -1102,6 +1118,100 @@ export class OrgChannelSyncService
       assertLeaseActive.channelAdditionVerified?.(expected);
     }
     return { error: null, writes };
+  }
+
+  async #applyPublicChannelInvitationBatch(
+    additions: readonly ChannelMembershipChange[],
+    runId: string,
+    deadlineAt: number,
+    assertLeaseActive: ((slackUserIds?: readonly string[]) => Promise<void>) & {
+      channelAdditionVerified?: (addition: ChannelMembershipChange) => void;
+    },
+  ): Promise<{ error: Error | null; writes: number }> {
+    const inviteMembers = this.#slack.inviteMembers?.bind(this.#slack);
+    const [target] = additions;
+    let pending: readonly ChannelMembershipChange[] = [];
+    let writes = 0;
+    try {
+      if (inviteMembers === undefined)
+        throw new Error("Slack channel invitation capability is unavailable");
+      if (
+        target === undefined ||
+        additions.some(
+          (addition) =>
+            addition.isPrivate || addition.channelId !== target.channelId,
+        )
+      ) {
+        throw new Error(
+          "Slack invitation batch must target one public channel",
+        );
+      }
+      ensureWriteBudget(deadlineAt);
+      const fresh = await this.#buildPlan(runId, deadlineAt);
+      if (
+        fresh.plan.errors.length > 0 ||
+        !additions.every((expected) =>
+          fresh.plan.additions.some((current) =>
+            sameChannelMembership(current, expected),
+          ),
+        )
+      ) {
+        throw new Error(
+          `Google or Slack authority changed before #${target.channelName} invitations`,
+        );
+      }
+      const channel = await this.#slack.getChannelIdentity(
+        target.channelId,
+        runId,
+        deadlineAt,
+      );
+      if (!sameChannelIdentity(channel, target)) {
+        throw new Error(
+          `Slack channel ${target.channelId} changed before invitations`,
+        );
+      }
+      const before = new Set(
+        await this.#slack.listChannelMembers(
+          target.channelId,
+          runId,
+          deadlineAt,
+        ),
+      );
+      pending = additions.filter(({ slackUserId }) => !before.has(slackUserId));
+      if (pending.length === 0) return { error: null, writes: 0 };
+      const slackUserIds = pending.map(({ slackUserId }) => slackUserId);
+      await assertLeaseActive(slackUserIds);
+      for (const addition of pending)
+        logChannelInvitation("started", addition, runId);
+      writes = pending.length;
+      try {
+        await inviteMembers(target.channelId, slackUserIds, runId, deadlineAt);
+      } catch (error) {
+        if (!(error instanceof SlackWriteOutcomeUnknownError)) throw error;
+      }
+      const after = new Set(
+        await this.#slack.listChannelMembers(
+          target.channelId,
+          runId,
+          deadlineAt,
+        ),
+      );
+      if (slackUserIds.some((slackUserId) => !after.has(slackUserId))) {
+        throw new Error(
+          `Slack channel invitation readback failed for ${target.channelId}`,
+        );
+      }
+      for (const addition of pending) {
+        logChannelInvitation("verified", addition, runId);
+        assertLeaseActive.channelAdditionVerified?.(addition);
+      }
+      return { error: null, writes };
+    } catch (error) {
+      if (writes > 0)
+        for (const addition of pending)
+          logChannelInvitation("failed", addition, runId);
+      return { error: toError(error), writes };
+    }
   }
 
   async #applyDirectChannelAddition(
@@ -3336,16 +3446,45 @@ async function hashPlan(
   const canonical = JSON.stringify({
     additions: plan.additions,
     channelRenames: plan.channelRenames,
-    managerTargets: plan.managerTargets,
     removals: plan.removals,
     selectedChannelAdditions,
     selectedChannelRename,
     selectedProvenanceChannelRemovals,
     selectedUserGroups,
     selectionPolicyVersion: USER_GROUP_SELECTION_POLICY_VERSION,
-    userGroups: plan.userGroups,
+    userGroups: plan.userGroups.map(writeRelevantUserGroup),
   });
   return sha256(canonical);
+}
+
+function writeRelevantUserGroup(group: SlackUserGroupReconciliation) {
+  const {
+    effectiveAccessAdditions: _derivedAccess,
+    memberRemovalAuthority: _derivedAuthority,
+    ...writeRelevant
+  } = group;
+  return writeRelevant;
+}
+
+async function advisoryPlanDigests(plan: OrgChannelPlan) {
+  const [managers, access, authority] = await Promise.all([
+    sha256(JSON.stringify(plan.managerTargets)),
+    sha256(
+      JSON.stringify(
+        plan.userGroups.map((group) => group.effectiveAccessAdditions),
+      ),
+    ),
+    sha256(
+      JSON.stringify(
+        plan.userGroups.map((group) => group.memberRemovalAuthority),
+      ),
+    ),
+  ]);
+  return {
+    "derived_access_digest": access.slice(0, 12),
+    "manager_targets_digest": managers.slice(0, 12),
+    "removal_authority_digest": authority.slice(0, 12),
+  };
 }
 
 function reportWithError(
@@ -3399,18 +3538,15 @@ function selectAutomaticChannelAdditions(
   selectedChannelRename: ChannelRenameChange | null,
   limit: number,
   protectedSlackUserIds: ReadonlySet<string> = new Set(),
+  batchableUserIds: ReadonlySet<string> = new Set(),
 ): ChannelMembershipChange[] {
   const eligible = plan.additions.filter(
     ({ slackUserId }) => !protectedSlackUserIds.has(slackUserId),
   );
-  const slackUserId =
-    selectedChannelRename === null ? eligible[0]?.slackUserId : undefined;
   const selected =
-    slackUserId === undefined
-      ? []
-      : eligible
-          .filter((addition) => addition.slackUserId === slackUserId)
-          .slice(0, limit);
+    selectedChannelRename === null
+      ? selectChannelInvitationBatch(eligible, limit, batchableUserIds)
+      : [];
   const deferred = plan.additions.length - selected.length;
   if (deferred > 0) {
     plan.warnings.push(
@@ -3418,6 +3554,35 @@ function selectAutomaticChannelAdditions(
     );
   }
   return selected;
+}
+
+function selectChannelInvitationBatch(
+  eligible: readonly ChannelMembershipChange[],
+  limit: number,
+  batchableUserIds: ReadonlySet<string>,
+): ChannelMembershipChange[] {
+  const firstSlackUserId = eligible[0]?.slackUserId;
+  const forIdentity = eligible
+    .filter((addition) => addition.slackUserId === firstSlackUserId)
+    .slice(0, Math.min(limit, MAX_IDENTITY_CHANNEL_INVITATIONS));
+  let selected = forIdentity;
+  for (const additions of Map.groupBy(
+    eligible.filter(
+      ({ isPrivate, slackUserId }) =>
+        !isPrivate && batchableUserIds.has(slackUserId),
+    ),
+    ({ channelId }) => channelId,
+  ).values()) {
+    const batch = additions.slice(0, limit);
+    if (batch.length > selected.length) selected = batch;
+  }
+  return selected;
+}
+
+function selectsMultipleIdentities(
+  additions: readonly ChannelMembershipChange[],
+): boolean {
+  return new Set(additions.map(({ slackUserId }) => slackUserId)).size > 1;
 }
 
 function isolateChannelInvitationWork(
@@ -3823,6 +3988,44 @@ function toError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
 }
 
+function isGoogleAdministrator(
+  users: readonly GoogleDirectoryUser[],
+  email: string | undefined,
+): boolean {
+  if (email === undefined) return false;
+  const normalized = normalizeEmail(email);
+  return users.some(
+    (user) =>
+      (user.isAdmin === true || user.isDelegatedAdmin === true) &&
+      [
+        user.primaryEmail,
+        ...(user.aliases ?? []),
+        ...(user.nonEditableAliases ?? []),
+      ].some((candidate) => normalizeEmail(candidate) === normalized),
+  );
+}
+
+function batchableSlackUserIds(
+  snapshot: SnapshotPlan,
+  protectedSlackUserIds: ReadonlySet<string>,
+): Set<string> {
+  const candidates = new Set(
+    snapshot.plan.additions.flatMap(({ isPrivate, slackUserId }) =>
+      isPrivate || protectedSlackUserIds.has(slackUserId) ? [] : [slackUserId],
+    ),
+  );
+  return new Set(
+    [...candidates].filter((slackUserId) => {
+      try {
+        assertUnprivilegedSlackMembershipIdentities(snapshot, [slackUserId]);
+        return true;
+      } catch {
+        return false;
+      }
+    }),
+  );
+}
+
 function privilegedSlackMembershipIds(
   snapshot: SnapshotPlan,
   protectedSlackUserIds: readonly string[],
@@ -3840,6 +4043,7 @@ function privilegedSlackMembershipIds(
     const member = snapshot.slackMembers.find(({ id }) => id === slackUserId);
     if (member === undefined) return false;
     return (
+      isGoogleAdministrator(snapshot.directoryUsers, member.profile.email) ||
       [
         member.deleted,
         member["is_admin"],

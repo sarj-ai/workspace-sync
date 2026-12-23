@@ -139,6 +139,12 @@ export interface IOrgChannelSlackClient {
     correlationId: string,
     deadlineAt?: number,
   ): Promise<void>;
+  inviteMembers?(
+    channelId: string,
+    userIds: readonly string[],
+    correlationId: string,
+    deadlineAt?: number,
+  ): Promise<void>;
   kick?(
     channelId: string,
     // eslint-disable-next-line @sarj/prefer-nominal-id-types -- This Slack transport contract retains SDK string IDs; signed authority, membership budgets and readbacks guard writes.
@@ -325,6 +331,25 @@ export class OrgChannelSlackClient implements IOrgChannelSlackClient {
     const response = await this.#transport.call(
       "conversations.invite",
       { channel: channelId, users: userId },
+      correlationId,
+      { deadlineAt, post: true },
+    );
+    parseSlackWriteResponse(
+      MutationSchema,
+      response.body,
+      "conversations.invite",
+    );
+  }
+
+  async inviteMembers(
+    channelId: string,
+    userIds: readonly string[],
+    correlationId: string,
+    deadlineAt?: number,
+  ): Promise<void> {
+    const response = await this.#transport.call(
+      "conversations.invite",
+      { channel: channelId, users: userIds.join(",") },
       correlationId,
       { deadlineAt, post: true },
     );

@@ -7,6 +7,7 @@ type SlackAccessPlan = WorkspaceDirectoryPlan["branches"][2];
 
 export const MAX_SCHEDULED_SLACK_MEMBER_ADDITIONS = 5;
 export const MAX_SCHEDULED_SLACK_CHANNEL_INVITATIONS = 5;
+export const MAX_SCHEDULED_SLACK_CHANNEL_INVITEES = 50;
 
 /* A bounded batch may be added to one existing, immutable automation-owned Slack group. */
 export function isScheduledSlackMembershipAddition(
@@ -69,10 +70,6 @@ export function isScheduledSlackAccessReconciliation(
   );
 }
 
-/*
- * One identity's bounded invitations to public channels grant no access the
- * member could not already take by joining, so they need no operator review.
- */
 export function isScheduledSlackPublicChannelInvitation(
   branch: SlackAccessPlan,
 ): boolean {
@@ -82,24 +79,15 @@ export function isScheduledSlackPublicChannelInvitation(
     branch.selectedProvenanceChannelRemovals.length > 0 ||
     branch.selectedRemovalCount !== 0 ||
     branch.selectedUserGroups.length > 0 ||
-    branch.selectedChannelAdditions.length === 0 ||
-    branch.selectedChannelAdditions.length >
-      MAX_SCHEDULED_SLACK_CHANNEL_INVITATIONS
+    branch.selectedChannelAdditions.length === 0
   ) {
     return false;
   }
-  const [first] = branch.selectedChannelAdditions;
-  const channelIds = branch.selectedChannelAdditions.map(
-    ({ channelId }) => channelId,
-  );
   return (
-    first !== undefined &&
-    new Set(channelIds).size === channelIds.length &&
+    isBoundedInvitationShape(branch.selectedChannelAdditions) &&
     branch.selectedChannelAdditions.every(
       (selected) =>
         !selected.isPrivate &&
-        selected.slackUserId === first.slackUserId &&
-        selected.identity === first.identity &&
         branch.additions.some(
           (pending) =>
             pending.channelId === selected.channelId &&
@@ -109,6 +97,33 @@ export function isScheduledSlackPublicChannelInvitation(
             pending.slackUserId === selected.slackUserId,
         ),
     )
+  );
+}
+
+export function isMultiIdentityChannelInvitation(
+  branch: SlackAccessPlan,
+): boolean {
+  return (
+    new Set(
+      branch.selectedChannelAdditions.map(({ slackUserId }) => slackUserId),
+    ).size > 1
+  );
+}
+
+function isBoundedInvitationShape(
+  additions: SlackAccessPlan["selectedChannelAdditions"],
+): boolean {
+  const channels = new Set(additions.map(({ channelId }) => channelId)).size;
+  const members = new Set(additions.map(({ slackUserId }) => slackUserId)).size;
+  const identities = new Set(additions.map(({ identity }) => identity)).size;
+  return (
+    members === identities &&
+    ((members === 1 &&
+      channels === additions.length &&
+      channels <= MAX_SCHEDULED_SLACK_CHANNEL_INVITATIONS) ||
+      (channels === 1 &&
+        members === additions.length &&
+        members <= MAX_SCHEDULED_SLACK_CHANNEL_INVITEES))
   );
 }
 

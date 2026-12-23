@@ -1,4 +1,5 @@
 import type { WorkspaceDirectoryPlan } from "./contracts.ts";
+import { isMultiIdentityChannelInvitation } from "./scheduled-slack-membership-addition.ts";
 
 export interface WorkspaceDirectoryAnnouncedChange {
   readonly changeKey: string;
@@ -138,10 +139,7 @@ function driveOrgChartChanges(
 function slackGroupsChannelsChanges(
   branch: Branch<"slack-groups-channels">,
 ): readonly WorkspaceDirectoryAnnouncedChange[] {
-  const channelAdditions = branch.selectedChannelAdditions.map((addition) => ({
-    changeKey: `slack-direct-channel-add:${addition.channelId}:${addition.slackUserId}`,
-    text: `Workspace sync planned · Slack direct channel addition · ${addition.identity} → #${addition.channelName}`,
-  }));
+  const channelAdditions = slackChannelAdditionChanges(branch);
   const groups = branch.selectedUserGroups.flatMap(slackUserGroupChanges);
   const rename =
     branch.selectedChannelRename === null
@@ -159,6 +157,23 @@ function slackGroupsChannelsChanges(
     }),
   );
   return [...channelAdditions, ...groups, ...rename, ...provenanceRemovals];
+}
+
+function slackChannelAdditionChanges(
+  branch: Branch<"slack-groups-channels">,
+): readonly WorkspaceDirectoryAnnouncedChange[] {
+  const [first] = branch.selectedChannelAdditions;
+  if (first !== undefined && isMultiIdentityChannelInvitation(branch))
+    return [
+      {
+        changeKey: `slack-direct-channel-add-batch:${first.channelId}:${branch.planHash ?? "unavailable"}`,
+        text: `Workspace sync planned · Slack direct channel additions · ${String(branch.selectedChannelAdditions.length)} people → #${first.channelName} · ${branch.selectedChannelAdditions.map(({ identity }) => identity).join(", ")}`,
+      },
+    ];
+  return branch.selectedChannelAdditions.map((addition) => ({
+    changeKey: `slack-direct-channel-add:${addition.channelId}:${addition.slackUserId}`,
+    text: `Workspace sync planned · Slack direct channel addition · ${addition.identity} → #${addition.channelName}`,
+  }));
 }
 
 function slackUserGroupChanges(

@@ -416,7 +416,7 @@ export const SlackGroupsChannelsBranchPlanSchema = z
       planHash: Sha256Schema,
       selectedChannelAdditions: z
         .array(ChannelMembershipAdditionSchema)
-        .max(5)
+        .max(50)
         .default([]),
       selectedChannelRename: ChannelRenameSchema.nullable(),
       selectedProvenanceChannelRemovals: z

@@ -1,5 +1,8 @@
 import type { WorkspaceDirectoryPlan } from "./contracts.ts";
-import { isScheduledSlackAccessReconciliation } from "./scheduled-slack-membership-addition.ts";
+import {
+  isMultiIdentityChannelInvitation,
+  isScheduledSlackAccessReconciliation,
+} from "./scheduled-slack-membership-addition.ts";
 
 type Profiles = WorkspaceDirectoryPlan["branches"][0];
 type Channels = WorkspaceDirectoryPlan["branches"][2];
@@ -14,9 +17,11 @@ export function coordinateSlackIdentityBudget(
     !enabled ||
     profiles.execution !== "managed" ||
     channels.execution !== "managed" ||
-    channels.selectedIdentity === undefined ||
+    (channels.selectedIdentity === undefined &&
+      !isMultiIdentityChannelInvitation(channels)) ||
     profiles.changes.every(
       ({ googleUserId }) =>
+        googleUserId !== null &&
         googleUserId === channels.selectedIdentity?.googleUserId,
     )
   )

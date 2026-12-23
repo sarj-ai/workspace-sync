@@ -23,6 +23,8 @@ const READ_SCOPES = [
 function serviceFixture(
   scopes: readonly string[],
   kind: "private" | "public" = "public",
+  maxAutomaticChannelInvites = 5,
+  googleAdminIds: readonly string[] = [],
 ) {
   const input = fixture();
   const googleIds = new Map([
@@ -88,6 +90,13 @@ function serviceFixture(
       return Promise.resolve();
     },
   );
+  const inviteMembers = vi.fn<
+    NonNullable<IOrgChannelSlackClient["inviteMembers"]>
+  >(async (channelId, userIds) => {
+    const selected = state.channels.find(({ id }) => id === channelId);
+    if (!selected) throw new Error("Fixture channel missing");
+    selected.memberIds.push(...userIds);
+  });
   const listSnapshot = vi.fn<IOrgChannelSlackClient["listSnapshot"]>(() =>
     Promise.resolve(state),
   );
@@ -115,21 +124,21 @@ function serviceFixture(
       expectedSlackTeamId: "TWORKSPACE",
       managedTeams,
       maxAutomaticAdditions: 10,
-      maxAutomaticChannelInvites: 5,
+      maxAutomaticChannelInvites,
       maxAutomaticRemovals: 0,
       maxAutomaticUserGroupChanges: 0,
       minimumActiveGoogleUsers: 1,
     },
     {
-      listAllUsers: () =>
-        Promise.resolve(
-          input.activeGoogleUsers.map((user) => ({
-            ...user,
-            aliases: [],
-            archived: false,
-            suspended: false,
-          })),
-        ),
+      listAllUsers: async () =>
+        input.activeGoogleUsers.map((user) => ({
+          ...user,
+          aliases: [],
+          isAdmin: googleAdminIds.includes(user.id),
+          isDelegatedAdmin: false,
+          archived: false,
+          suspended: false,
+        })),
     },
     {
       listAllGroups: () => Promise.resolve(input.managedGroups),
@@ -138,6 +147,7 @@ function serviceFixture(
     {
       listSnapshot,
       invite,
+      inviteMembers,
       getChannelIdentity,
       getUserGroup: () => Promise.resolve(state.userGroups[0] ?? null),
       listChannelMembers: (id) =>
@@ -152,7 +162,15 @@ function serviceFixture(
       release: () => Promise.resolve(),
     },
   );
-  return { service, state, invite, listSnapshot, getChannelIdentity };
+  return {
+    service,
+    state,
+    input,
+    invite,
+    inviteMembers,
+    listSnapshot,
+    getChannelIdentity,
+  };
 }
 
 const RUN = { allowRemovals: false, mode: "live", trigger: "cron" } as const;
@@ -164,6 +182,123 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+function singleEmptyChannelFixture(googleAdminIds: readonly string[] = []) {
+  const f = serviceFixture(
+    ["channels:write.invites"],
+    "public",
+    50,
+    googleAdminIds,
+  );
+  const target = f.state.channels.find(({ id }) => id === "CNEW0");
+  if (target === undefined) throw new Error("Fixture channel missing");
+  for (const candidate of f.state.channels)
+    if (candidate.id.startsWith("CNEW")) candidate.memberIds = ["UONE", "UTWO"];
+  target.memberIds = [];
+  const reserve = vi.fn(async (_googleUserId: string) => {});
+  const run = async () =>
+    f.service.run({ ...RUN, identityBudget: { required: true, reserve } });
+  return { ...f, target, reserve, run };
+}
+
+describe("public channel invitation batches", () => {
+  it("invites everyone pending for one public channel in one call", async () => {
+    const f = singleEmptyChannelFixture();
+    await expect(f.run()).resolves.toMatchObject({
+      status: "success",
+      writes: 2,
+      errors: [],
+    });
+    expect(f.inviteMembers).toHaveBeenCalledExactlyOnceWith(
+      "CNEW0",
+      ["UONE", "UTWO"],
+      expect.any(String),
+      expect.any(Number),
+    );
+    expect(f.invite).not.toHaveBeenCalled();
+    expect(f.reserve).toHaveBeenCalledExactlyOnceWith("123");
+    expect(f.target.memberIds).toEqual(["UONE", "UTWO"]);
+  });
+
+  it("defers a Google administrator without failing the run", async () => {
+    const f = singleEmptyChannelFixture(["123"]);
+    await expect(f.run()).resolves.toMatchObject({
+      status: "success",
+      writes: 1,
+      errors: [],
+    });
+    expect(f.target.memberIds).toEqual(["UTWO"]);
+    const next = await f.service.run({ ...RUN, mode: "audit" });
+    expect(next).toMatchObject({ errors: [], selectedChannelAdditions: [] });
+    expect(next.additions).toHaveLength(1);
+  });
+
+  it("fails when any invited member is missing from the readback", async () => {
+    const f = singleEmptyChannelFixture();
+    f.inviteMembers.mockImplementationOnce(async (_channelId, userIds) => {
+      f.target.memberIds.push(...userIds.slice(0, 1));
+    });
+    const result = await f.run();
+    expect(result).toMatchObject({ status: "failed", writes: 2 });
+    expect(result.errors.at(-1)).toContain("readback failed");
+  });
+
+  it("sends nothing when the channel becomes private", async () => {
+    const f = singleEmptyChannelFixture();
+    f.getChannelIdentity.mockResolvedValueOnce({
+      id: "CNEW0",
+      name: "asks-simulation-0",
+      isPrivate: true,
+      isArchived: false,
+    });
+    await expect(f.run()).resolves.toMatchObject({
+      status: "failed",
+      writes: 0,
+    });
+    expect(f.inviteMembers).not.toHaveBeenCalled();
+    expect(f.reserve).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing when one selected person is no longer authorized", async () => {
+    const f = singleEmptyChannelFixture();
+    f.reserve.mockImplementationOnce(async () => {
+      f.target.memberIds.push("UTWO");
+    });
+    await expect(f.run()).resolves.toMatchObject({
+      status: "failed",
+      writes: 0,
+    });
+    expect(f.inviteMembers).not.toHaveBeenCalled();
+  });
+});
+
+describe("plan hash stability", () => {
+  const audit = {
+    allowRemovals: false,
+    mode: "audit",
+    trigger: "http",
+  } as const;
+
+  it("ignores manual manager targets and still binds pending access", async () => {
+    const f = serviceFixture(["groups:write.invites"], "private");
+    const group = f.input.managedGroups.find(
+      ({ email }) => email === f.input.assignmentGroupEmails[0],
+    );
+    const member = group?.members.find(({ email }) => email.startsWith("one@"));
+    if (member?.type !== "USER") throw new Error("Fixture member missing");
+    member.role = "MANAGER";
+    const manager = await f.service.run(audit);
+    member.role = "OWNER";
+    const owner = await f.service.run(audit);
+    expect(manager.managerTargets).not.toEqual(owner.managerTargets);
+    expect(owner.planHash).toBe(manager.planHash);
+    f.state.channels
+      .find(({ id }) => id === "CPRIVATE")
+      ?.memberIds.push("UTWO");
+    const joined = await f.service.run(audit);
+    expect(joined.planHash).not.toBe(owner.planHash);
+  });
 });
 
 describe("Slack invitation scope compatibility", () => {
@@ -361,14 +496,12 @@ describe("Slack invitation scope compatibility", () => {
 
   it("still rejects a public channel becoming private before its invitation", async () => {
     const f = serviceFixture(["channels:write"]);
-    f.getChannelIdentity.mockImplementationOnce((channelId) =>
-      Promise.resolve({
-        id: channelId,
-        name: "asks-simulation-0",
-        isPrivate: true,
-        isArchived: false,
-      }),
-    );
+    f.getChannelIdentity.mockImplementationOnce(async (channelId) => ({
+      id: channelId,
+      name: "asks-simulation-0",
+      isPrivate: true,
+      isArchived: false,
+    }));
     const result = await f.service.run(RUN);
     expect(result.writes).toBe(0);
     expect(
