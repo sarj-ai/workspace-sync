@@ -69,7 +69,10 @@ export type BudgetGuardName = keyof typeof DROP_GUARD_SQL;
 export class UnsentInvitationDatabase {
   readonly #db = new DatabaseSync(":memory:");
 
-  constructor(value: UnsentInvitationSnapshot) {
+  constructor(
+    value: UnsentInvitationSnapshot,
+    formatTrigger?: (sql: string) => string,
+  ) {
     this.#db.exec(`-- dialect: sqlite
       CREATE TABLE workspace_directory_schedule_tick (
         tick_id TEXT, scheduled_at_ms INTEGER, snapshot_json TEXT
@@ -79,7 +82,7 @@ export class UnsentInvitationDatabase {
         reserved_at_ms INTEGER
       );`);
     for (const sql of Object.values(IDENTITY_BUDGET_TRIGGER_DEFINITIONS))
-      this.#db.exec(sql);
+      this.#db.exec(formatTrigger === undefined ? sql : formatTrigger(sql));
     this.#db
       .prepare(
         "INSERT INTO workspace_directory_schedule_tick (tick_id, scheduled_at_ms, snapshot_json) VALUES (?, ?, ?)",

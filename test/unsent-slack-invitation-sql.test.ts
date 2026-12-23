@@ -27,6 +27,23 @@ describe("unsent scheduled Slack invitations", () => {
     expect(db.matches()).toBe(true);
   });
 
+  it("accepts the same guards stored across several lines", () => {
+    const multiline = (sql: string) =>
+      sql
+        .replace(" BEFORE ", "\nBEFORE ")
+        .replace(" WHEN ", "\nWHEN ")
+        .replace(" WHERE ", "\n  WHERE ")
+        .replace(" BEGIN SELECT", "\nBEGIN\n  SELECT")
+        .replace("; END", ";\nEND");
+    const db = new UnsentInvitationDatabase(
+      unsentInvitationSnapshot(),
+      multiline,
+    );
+    expect(db.matches()).toBe(true);
+    db.reserve("slack");
+    expect(db.matches()).toBe(false);
+  });
+
   it("stays blocked once Slack may have been called", () => {
     const db = database();
     db.reserve("slack");

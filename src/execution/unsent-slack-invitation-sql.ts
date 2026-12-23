@@ -1,12 +1,14 @@
 import { IDENTITY_BUDGET_TRIGGER_DEFINITIONS } from "./identity-budget-trigger-definitions.ts";
 
 const SLACK_BRANCH = "$.execution.params.plan.branches[2]";
+const NORMALIZED_TRIGGER_SQL =
+  "replace(replace(replace(sql, char(10), ' '), '  ', ' '), '  ', ' ')";
 const BUDGET_GUARDS_INTACT_SQL = Object.entries(
   IDENTITY_BUDGET_TRIGGER_DEFINITIONS,
 )
   .map(
     ([name, sql]) =>
-      `EXISTS (SELECT 1 FROM sqlite_schema WHERE type = 'trigger' AND name = '${name}' AND sql = '${sql.replaceAll("'", "''")}')`,
+      `EXISTS (SELECT 1 FROM sqlite_schema WHERE type = 'trigger' AND name = '${name}' AND ${NORMALIZED_TRIGGER_SQL} = '${sql.replaceAll("'", "''")}')`,
   )
   .join("\n  AND ");
 
