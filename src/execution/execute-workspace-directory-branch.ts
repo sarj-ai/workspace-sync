@@ -1,10 +1,10 @@
 import type { GithubDispatchClaim } from "../identity-provisioning/github-zero-dispatch.ts";
+import { WORKSPACE_DIRECTORY_ACTION_IDS } from "./contracts.ts";
 import type {
   WorkspaceDirectoryAuthorizedActionId,
   WorkspaceDirectoryWorkflowParams,
   WorkspaceDirectoryWorkflowResult,
 } from "./contracts.ts";
-import { WORKSPACE_DIRECTORY_ACTION_IDS } from "./contracts.ts";
 import {
   WORKSPACE_DIRECTORY_DRIVE_ORG_CHART_ACTION_ID,
   WORKSPACE_DIRECTORY_FANOUT_ACTION_ID,

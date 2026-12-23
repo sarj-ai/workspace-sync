@@ -22,9 +22,9 @@ const DigestSchema = z.string().regex(/^[a-f0-9]{64}$/u);
 const AttemptSchema = z.strictObject({
   schemaVersion: z.literal("google-identity-attestation-attempt/v1"),
   plan: GitHubIdentityAdminAttestationPlanSchema,
-  deadlineAtMs: z.number().int().nonnegative(),
-  recoverAfterMs: z.number().int().nonnegative(),
-  attemptedAtMs: z.number().int().nonnegative(),
+  deadlineAtMs: z.number().check(z.int()).nonnegative(),
+  recoverAfterMs: z.number().check(z.int()).nonnegative(),
+  attemptedAtMs: z.number().check(z.int()).nonnegative(),
 });
 const ObservationSchema = z.strictObject({
   googleUserId: z.string(),
@@ -36,7 +36,7 @@ const RowSchema = z.object({
   "plan_hash": DigestSchema,
   "google_user_id": z.string(),
   "snapshot_json": z.string(),
-  "attempted_at_ms": z.number().int(),
+  "attempted_at_ms": z.number().check(z.int()),
   kind: z
     .enum(["write-verified", "observed-before", "observed-after"])
     .nullable(),

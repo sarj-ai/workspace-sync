@@ -24,15 +24,15 @@ const ConfigSchema = z.strictObject({
   token: z.string().min(1),
 });
 const OrganizationSchema = z.object({
-  id: z.number().int().positive(),
+  id: z.number().check(z.int()).positive(),
   login: GitHubLoginSchema,
 });
 const ActorSchema = z.object({ login: GitHubLoginSchema });
 const AuthorizationSchema = ActorSchema.extend({
-  "credential_id": z.number().int().positive(),
+  "credential_id": z.number().check(z.int()).positive(),
 });
 const TargetSchema = z.strictObject({
-  credentialId: z.number().int().positive(),
+  credentialId: z.number().check(z.int()).positive(),
   login: GitHubLoginSchema,
 });
 type Target = z.output<typeof TargetSchema>;

@@ -46,9 +46,9 @@ const AttioTokenMetadataSchema = z.discriminatedUnion("active", [
   }),
 ]);
 const PagerDutyUsersPageSchema = z.object({
-  limit: z.number().int().positive(),
+  limit: z.number().check(z.int()).positive(),
   more: z.boolean(),
-  offset: z.number().int().nonnegative(),
+  offset: z.number().check(z.int()).nonnegative(),
   users: z.array(
     z.object({
       email: z.email(),

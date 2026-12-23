@@ -276,7 +276,7 @@ export class PosthogMembershipService implements PosthogMembershipExecutionPort 
 
   #ownedGrant(
     googleUserId: string,
-    stored: PosthogManagedGrant[],
+    stored: readonly PosthogManagedGrant[],
   ): PosthogManagedGrant | undefined {
     return (
       stored.find((grant) => grant.googleUserId === googleUserId) ??

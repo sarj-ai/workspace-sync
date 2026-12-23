@@ -43,7 +43,7 @@ export const GitHubDeprovisionAuthoritySchema = z.strictObject({
     z.strictObject({
       directCollaborators: z.array(GitHubCollaboratorSchema),
       "full_name": z.string().min(1),
-      id: z.number().int().positive(),
+      id: z.number().check(z.int()).positive(),
     }),
   ),
   teams: z.array(

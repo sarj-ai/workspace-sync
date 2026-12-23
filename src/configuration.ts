@@ -40,7 +40,7 @@ const ReviewedDirectGrantSchema = z.strictObject({
     z.strictObject({
       customRoleName: z.string().min(1).optional(),
       permission: z.enum(["admin", "maintain", "pull", "push", "triage"]),
-      repositoryId: z.number().int().positive(),
+      repositoryId: z.number().check(z.int()).positive(),
       repositoryName: z.string().regex(/^[\w.-]+\/[\w.-]+$/u),
     }),
   ),
@@ -52,18 +52,21 @@ const ReviewedTeamMembershipSchema = z.strictObject({
   githubUserId: z.string().regex(/^[1-9]\d*$/u),
   googleUserId: GoogleUserIdSchema,
   reviewedAt: z.iso.date(),
-  teamId: z.number().int().positive(),
+  teamId: z.number().check(z.int()).positive(),
   teamSlug: z.string().min(1),
 });
 const TrycompPolicySchema = z.strictObject({
   contractorGroupEmail: EmailSchema,
   contractorGroupId: z.string().min(1),
-  maxAutomaticActivations: z.number().int().nonnegative(),
-  maxAutomaticContractorDeactivations: z.number().int().nonnegative(),
-  maxAutomaticInactiveGoogleDeactivations: z.number().int().nonnegative(),
-  maxAutomaticDeactivations: z.number().int().nonnegative(),
+  maxAutomaticActivations: z.number().check(z.int()).nonnegative(),
+  maxAutomaticContractorDeactivations: z.number().check(z.int()).nonnegative(),
+  maxAutomaticInactiveGoogleDeactivations: z
+    .number()
+    .check(z.int())
+    .nonnegative(),
+  maxAutomaticDeactivations: z.number().check(z.int()).nonnegative(),
   offboardingOnly: z.boolean(),
-  minimumGoogleUsers: z.number().int().positive(),
+  minimumGoogleUsers: z.number().check(z.int()).positive(),
 });
 
 export const WorkspaceSyncPolicySchema = z

@@ -15,13 +15,13 @@ export const PosthogOriginSchema = z.enum([
 const EmailSchema = z.email().transform((email) => email.toLowerCase());
 export const PosthogMemberSchema = z.object({
   id: PosthogIdSchema,
-  level: z.number().int().nonnegative(),
+  level: z.number().check(z.int()).nonnegative(),
   user: z.object({ uuid: PosthogIdSchema, email: EmailSchema }),
 });
 export const PosthogInviteSchema = z.object({
   id: PosthogIdSchema,
   "target_email": EmailSchema,
-  level: z.number().int().nonnegative(),
+  level: z.number().check(z.int()).nonnegative(),
   "is_expired": z.boolean(),
   "created_by": z.object({ uuid: PosthogIdSchema }),
 });

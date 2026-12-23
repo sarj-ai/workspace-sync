@@ -7,10 +7,9 @@ export const GITHUB_DEPROVISION_AUTHORITY_SNAPSHOT_SCHEMA_VERSION =
   "github-deprovision-authority-snapshot/v1";
 export const GITHUB_DEPROVISION_AUTHORITY_SNAPSHOT_KEY =
   "identity-provisioning:github-deprovision-authority-snapshot:v1";
-export const GITHUB_DEPROVISION_AUTHORITY_SNAPSHOT_MAX_AGE_MS = 20 * 60 * 1_000;
+export const GITHUB_DEPROVISION_AUTHORITY_SNAPSHOT_MAX_AGE_MS = 20 * 60 * 1000;
 export const GITHUB_DEPROVISION_AUTHORITY_SNAPSHOT_TTL_SECONDS = 60 * 60;
-export const GITHUB_DEPROVISION_AUTHORITY_SNAPSHOT_MAX_BYTES =
-  20 * 1_024 * 1_024;
+export const GITHUB_DEPROVISION_AUTHORITY_SNAPSHOT_MAX_BYTES = 20 * 1024 * 1024;
 
 export const GitHubDeprovisionAuthoritySnapshotSchema = z.strictObject({
   capturedAt: z.iso.datetime({ offset: true }),

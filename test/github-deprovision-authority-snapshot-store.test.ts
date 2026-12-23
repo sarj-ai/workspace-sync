@@ -145,7 +145,7 @@ describe("KV GitHub deprovision authority snapshot store", () => {
 
   it("rejects future and stale snapshots while accepting the exact age boundary", async () => {
     const nowMs = Date.parse(NOW);
-    const options = { maxAgeMs: 20 * 60 * 1_000, now: () => nowMs };
+    const options = { maxAgeMs: 20 * 60 * 1000, now: () => nowMs };
     const future = JSON.stringify(
       snapshot({ capturedAt: new Date(nowMs + 1).toISOString() }),
     );
@@ -183,7 +183,7 @@ describe("KV GitHub deprovision authority snapshot store", () => {
   });
 
   it("rejects oversized reads and writes before crossing the hard KV payload guard", async () => {
-    const maxPayloadBytes = 1_024;
+    const maxPayloadBytes = 1024;
     const options = { maxPayloadBytes, now: () => Date.parse(NOW) };
     const oversizedRead = new KvGitHubDeprovisionAuthoritySnapshotStore(
       memoryKv("x".repeat(maxPayloadBytes + 1)).kv,

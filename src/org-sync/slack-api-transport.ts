@@ -319,7 +319,7 @@ async function readBoundedSlackResponse(
     const parsed: unknown = JSON.parse(parts.join(""));
     return parsed;
   } catch (error) {
-    void reader.cancel().catch(() => undefined);
+    void reader.cancel().catch(() => {});
     throw error;
   } finally {
     signal.removeEventListener("abort", onAbort);
@@ -373,7 +373,7 @@ async function retrySlackApplicationError(input: {
   ) {
     throw new Error(`Slack ${input.method} error: ${input.slackErrorCode}`);
   }
-  const waitMs = Math.max(250, Math.floor(input.random() * 2_000));
+  const waitMs = Math.max(250, Math.floor(input.random() * 2000));
   if (
     input.deadlineAt !== undefined &&
     Date.now() + waitMs >= input.deadlineAt

@@ -18,7 +18,7 @@ export async function readBoundedText(
         throw new TypeError("response_chunk_invalid");
       bytes += chunk.value.byteLength;
       if (bytes > maxBytes) {
-        void reader.cancel().catch(() => undefined);
+        void reader.cancel().catch(() => {});
         throw failure();
       }
       chunks.push(decoder.decode(chunk.value, { stream: true }));

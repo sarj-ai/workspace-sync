@@ -13,14 +13,14 @@ const SnapshotSchema = z.strictObject({
   isDelegatedAdmin: z.boolean().nullable(),
 });
 const RowSchema = z.strictObject({
-  "observed_at_ms": z.number().int().nonnegative(),
+  "observed_at_ms": z.number().check(z.int()).nonnegative(),
   "snapshot_json": z.string(),
 });
 const DeletionTimeSchema = z.iso.datetime({ offset: true });
-const ObservationTimeSchema = z.number().int().nonnegative();
+const ObservationTimeSchema = z.number().check(z.int()).nonnegative();
 const AttestationRowSchema = z.strictObject({
   "attempt_id": z.string().regex(/^[a-f0-9]{64}$/u),
-  "resolved_at_ms": z.number().int().nonnegative().nullable(),
+  "resolved_at_ms": z.number().check(z.int()).nonnegative().nullable(),
 });
 
 export interface IGoogleDirectoryIdentityHistory {

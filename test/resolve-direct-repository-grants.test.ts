@@ -183,7 +183,7 @@ describe("direct repository grant sources", () => {
                     roleName: null,
                     source: {
                       kind: "Organization",
-                      databaseId: 100000001,
+                      databaseId: 100_000_001,
                       login: "example",
                     },
                   },

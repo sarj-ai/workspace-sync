@@ -9,12 +9,12 @@ import {
   resourceLeaseKey,
 } from "../identity-sync/resource-lease.ts";
 
-const PositiveDurationSchema = z.number().int().positive();
-const EpochMillisecondsSchema = z.number().int().nonnegative();
+const PositiveDurationSchema = z.number().check(z.int()).positive();
+const EpochMillisecondsSchema = z.number().check(z.int()).nonnegative();
 const OwnerIdSchema = z.uuid();
 const LeaseRowSchema = z.strictObject({
   "expires_at_ms": EpochMillisecondsSchema,
-  generation: z.number().int().positive(),
+  generation: z.number().check(z.int()).positive(),
   "owner_id": z.uuid(),
 });
 

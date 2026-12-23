@@ -18,7 +18,7 @@ const TrycompReviewedStateSchema = z.enum(["pending", "converged", "drifted"]);
 
 export const TrycompMemberSchema = z.object({
   deactivated: z.boolean(),
-  fleetDmLabelId: z.number().int().nullish(),
+  fleetDmLabelId: z.number().check(z.int()).nullish(),
   id: z.string().trim().min(1),
   isActive: z.boolean(),
   role: z.string().trim().min(1),
@@ -37,7 +37,7 @@ export const TrycompDeactivationResponseSchema = z.object({
 });
 
 export const TrycompPeopleResponseSchema = z.object({
-  count: z.number().int().nonnegative(),
+  count: z.number().check(z.int()).nonnegative(),
   data: z.array(TrycompMemberSchema),
 });
 
@@ -65,9 +65,9 @@ export const TrycompPlanSchema = z.object({
   errors: z.array(z.string()),
   planHash: z.string().regex(/^[a-f0-9]{64}$/),
   stats: z.object({
-    activeGoogleEmployees: z.number().int().nonnegative(),
-    contractorGoogleUsers: z.number().int().nonnegative(),
-    trycompMembers: z.number().int().nonnegative(),
+    activeGoogleEmployees: z.number().check(z.int()).nonnegative(),
+    contractorGoogleUsers: z.number().check(z.int()).nonnegative(),
+    trycompMembers: z.number().check(z.int()).nonnegative(),
   }),
   warnings: z.array(z.string()),
 });
@@ -75,7 +75,7 @@ export const TrycompPlanSchema = z.object({
 export type TrycompPlan = z.output<typeof TrycompPlanSchema>;
 
 export const TrycompReviewedMemberSchema = z.strictObject({
-  fleetDmLabelId: z.number().int().nullish(),
+  fleetDmLabelId: z.number().check(z.int()).nullish(),
   platformRole: z.string().nullish(),
   deactivated: z.boolean(),
   email: EmailSchema,

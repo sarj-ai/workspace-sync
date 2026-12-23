@@ -201,7 +201,7 @@ describe("verified lifecycle cohort SQL", () => {
             "SELECT state, next_attempt_at_ms FROM identity_lifecycle_event WHERE event_key='older'",
           )
           .get(),
-      ).toEqual({ state: "pending", "next_attempt_at_ms": 10000 });
+      ).toEqual({ state: "pending", "next_attempt_at_ms": 10_000 });
     } finally {
       db.close();
     }

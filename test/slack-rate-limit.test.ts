@@ -22,7 +22,7 @@ describe("slackRetryAfterMs", () => {
   it.each([undefined, "", "invalid", "9".repeat(400)])(
     "uses the bounded default for a missing or malformed header (%s)",
     (value) => {
-      expect(slackRetryAfterMs(rateLimited(value))).toBe(1_000);
+      expect(slackRetryAfterMs(rateLimited(value))).toBe(1000);
     },
   );
 });

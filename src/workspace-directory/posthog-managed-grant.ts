@@ -36,14 +36,13 @@ export type PosthogGrantEvidence = z.output<typeof PosthogGrantEvidenceSchema>;
 export type PosthogGrantEventFor<G extends PosthogManagedGrant> = G extends {
   state: "managed";
 }
-  ?
-      | { kind: "retire" }
-      | (G["evidence"] extends { kind: "membership" | "accepted-invitation" }
-          ? never
-          : {
-              kind: "bind-member";
-              userUuid: z.output<typeof PosthogUserUuidSchema>;
-            })
+  ? | { kind: "retire" }
+    | (G["evidence"] extends { kind: "membership" | "accepted-invitation" }
+        ? never
+        : {
+            kind: "bind-member";
+            userUuid: z.output<typeof PosthogUserUuidSchema>;
+          })
   : never;
 
 // Provider mutations/readback and lease checks remain outside this transition.

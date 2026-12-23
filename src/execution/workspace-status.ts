@@ -8,7 +8,7 @@ import {
 import type { WorkspaceScheduleHealth } from "./workspace-schedule-health-repository.ts";
 
 const DigestSchema = z.string().regex(/^[a-f0-9]{64}$/u);
-const TimeSchema = z.number().int().nonnegative();
+const TimeSchema = z.number().check(z.int()).nonnegative();
 const AttentionReasonSchema = z.enum([
   "latest-run-blocked",
   "latest-run-failed",
@@ -36,7 +36,7 @@ const WorkspaceStatusDiagnosticSchema = z.strictObject({
 
 const WorkspaceStatusBranchSchema = z.strictObject({
   branchId: WorkspaceDirectoryBranchIdSchema,
-  blockerCount: z.number().int().nonnegative(),
+  blockerCount: z.number().check(z.int()).nonnegative(),
   diagnostics: z.array(WorkspaceStatusDiagnosticSchema).max(20),
   diagnosticsTruncated: z.boolean(),
   displayName: z.string().trim().min(1),
@@ -44,7 +44,7 @@ const WorkspaceStatusBranchSchema = z.strictObject({
   rolloutState: RolloutStateSchema,
   scheduledExecution: WorkspaceDirectoryScheduledExecutionSchema,
   targetSystemIds: z.array(z.string().trim().min(1)),
-  warningCount: z.number().int().nonnegative(),
+  warningCount: z.number().check(z.int()).nonnegative(),
 });
 
 const WorkspaceStatusLatestSchema = z.strictObject({
@@ -74,10 +74,10 @@ export const WorkspaceSyncStatusResponseSchema = z
     latest: WorkspaceStatusLatestSchema.nullable(),
     mutationSafetyClear: z.boolean(),
     observedAt: z.iso.datetime(),
-    pendingTicks: z.number().int().nonnegative(),
+    pendingTicks: z.number().check(z.int()).nonnegative(),
     scheduleHealthy: z.boolean(),
     schemaVersion: z.literal("workspace-sync-status/v1"),
-    unresolvedMutations: z.number().int().nonnegative(),
+    unresolvedMutations: z.number().check(z.int()).nonnegative(),
   })
   .meta({ id: "WorkspaceSyncStatus" });
 

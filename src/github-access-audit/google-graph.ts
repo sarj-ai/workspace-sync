@@ -5,7 +5,7 @@ import type {
 } from "./google-contracts.ts";
 
 export function indexGoogleUsers(
-  users: GoogleAuditUser[],
+  users: readonly GoogleAuditUser[],
 ): Map<string, GoogleAuditUser> {
   const result = new Map<string, GoogleAuditUser>();
   const ambiguous = new Set<string>();
@@ -26,7 +26,7 @@ export function indexGoogleUsers(
 }
 
 export function indexMemberships(
-  memberships: GoogleAuditMembership[],
+  memberships: readonly GoogleAuditMembership[],
 ): Map<string, GoogleAuditMembership[]> {
   const result = new Map<string, GoogleAuditMembership[]>();
   for (const membership of memberships) {

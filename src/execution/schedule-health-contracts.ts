@@ -17,7 +17,7 @@ import {
 } from "./workflow.ts";
 
 const DigestSchema = z.string().regex(/^[a-f0-9]{64}$/u);
-const TimeSchema = z.number().int().nonnegative();
+const TimeSchema = z.number().check(z.int()).nonnegative();
 const OutcomeSchema = z.enum([
   "applied",
   "audit-only",
@@ -524,9 +524,9 @@ export const WorkspaceScheduleHealthSchema = z
     healthy: z.boolean(),
     latest: WorkspaceScheduleTickSchema.nullable(),
     mutationSafetyClear: z.boolean(),
-    pendingTicks: z.number().int().nonnegative(),
+    pendingTicks: z.number().check(z.int()).nonnegative(),
     scheduleHealthy: z.boolean(),
-    unresolvedMutations: z.number().int().nonnegative(),
+    unresolvedMutations: z.number().check(z.int()).nonnegative(),
   })
   .superRefine((health, context) => {
     if (

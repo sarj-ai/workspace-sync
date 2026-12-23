@@ -70,14 +70,14 @@ export const OrgSyncSettingsSchema = z
       ),
     maxAutomaticChanges: z
       .number()
-      .int()
+      .check(z.int())
       .nonnegative()
       .describe(
         "Maximum changed Slack profiles allowed without an approved authority-plan hash",
       ),
     minimumGoogleParticipants: z
       .number()
-      .int()
+      .check(z.int())
       .positive()
       .describe(
         "Fail-closed population floor for active Google org participants",

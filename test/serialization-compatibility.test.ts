@@ -42,7 +42,7 @@ describe("serializer compatibility", () => {
     { label: "undefined", value: undefined },
     { label: "BigInt", value: 1n },
     { label: "symbol", value: Symbol("invalid") },
-    { label: "function", value: () => undefined },
+    { label: "function", value: () => {} },
   ])(
     "rejects a malformed runtime $label before canonical serialization",
     async ({ value }) => {

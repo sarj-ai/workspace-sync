@@ -78,7 +78,7 @@ export type GitHubAccessAccount = z.output<typeof GitHubAccessAccountSchema>;
 
 export const GitHubAccessInvitationSchema = z.strictObject({
   email: EmailSchema.nullish(),
-  id: z.number().int().positive(),
+  id: z.number().check(z.int()).positive(),
   login: GitHubLoginSchema.nullish(),
   invitee: z
     .strictObject({
@@ -152,10 +152,14 @@ export const AccessGuardConfigSchema = z.object({
     .default([]),
   excludedGoogleUserIds: z.array(z.string().trim().min(1)).default([]),
   protectedDepartedGoogleUserIds: z.array(z.string().trim().min(1)).default([]),
-  maxReviewedLinearSuspensions: z.number().int().nonnegative().default(0),
-  minimumGoogleUsers: z.number().int().positive().default(1),
+  maxReviewedLinearSuspensions: z
+    .number()
+    .check(z.int())
+    .nonnegative()
+    .default(0),
+  minimumGoogleUsers: z.number().check(z.int()).positive().default(1),
   minimumProviderAccounts: z
-    .partialRecord(ProviderNameSchema, z.number().int().positive())
+    .partialRecord(ProviderNameSchema, z.number().check(z.int()).positive())
     .default({}),
   requiredProviders: z
     .array(ProviderNameSchema)
@@ -217,7 +221,7 @@ const ProviderReadinessDiagnosticSchema = z.strictObject({
   message: z.string().trim().min(1),
   provider: z.literal("linear"),
 });
-export const AccessDiagnosticSchema = z.union([
+export const AccessDiagnosticSchema = z.discriminatedUnion("code", [
   ProviderReadinessDiagnosticSchema,
   GeneralAccessDiagnosticSchema,
 ]);
@@ -236,13 +240,13 @@ export const AccessGuardPlanSchema = z.object({
   diagnostics: z.array(AccessDiagnosticSchema),
   issues: z.array(AccessIssueSchema),
   stats: z.object({
-    activeGooglePeople: z.number().int().nonnegative(),
-    googleUsers: z.number().int().nonnegative(),
+    activeGooglePeople: z.number().check(z.int()).nonnegative(),
+    googleUsers: z.number().check(z.int()).nonnegative(),
     providerAccounts: z.partialRecord(
       ProviderNameSchema,
-      z.number().int().nonnegative(),
+      z.number().check(z.int()).nonnegative(),
     ),
-    inactiveGoogleUsers: z.number().int().nonnegative(),
+    inactiveGoogleUsers: z.number().check(z.int()).nonnegative(),
   }),
 });
 export type AccessGuardPlan = z.output<typeof AccessGuardPlanSchema>;

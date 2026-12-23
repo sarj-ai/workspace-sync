@@ -1,8 +1,8 @@
 import type { z } from "zod";
 
 import { sameJson } from "../operations/canonical.ts";
-import type { JsonValue } from "../operations/schemas.ts";
 import { JsonValueSchema } from "../operations/schemas.ts";
+import type { JsonValue } from "../operations/schemas.ts";
 import { logErrorEvent } from "../shared/log-event.ts";
 import {
   PosthogMembershipsBranchPlanSchema,

@@ -41,15 +41,15 @@ const PagerDutyBaseRoleSchema = z.enum([
 export const PagerDutyLicenseSchema = z.object({
   id: PagerDutyIdSchema,
   "valid_roles": z.array(PagerDutyBaseRoleSchema).max(20),
-  "current_value": z.number().int().nonnegative(),
-  "allocations_available": z.number().int().nonnegative().nullable(),
+  "current_value": z.number().check(z.int()).nonnegative(),
+  "allocations_available": z.number().check(z.int()).nonnegative().nullable(),
 });
 export const PagerDutyLicensesResponseSchema = z.object({
   licenses: z.array(PagerDutyLicenseSchema).max(MAX_LICENSES),
 });
 export const PagerDutyLicensingSnapshotSchema = z.strictObject({
   licenses: z.array(PagerDutyLicenseSchema).max(MAX_LICENSES),
-  allocationCount: z.number().int().nonnegative(),
+  allocationCount: z.number().check(z.int()).nonnegative(),
 });
 export type PagerDutyLicensingSnapshot = z.output<
   typeof PagerDutyLicensingSnapshotSchema
@@ -83,7 +83,7 @@ export const PagerDutyReadinessSchema = z.strictObject({
   writePermissionEvidence: z.literal("unverified"),
   paidCapacity: z.literal("unknown"),
   sourceComplete: z.boolean(),
-  missingUserCount: z.number().int().nonnegative(),
+  missingUserCount: z.number().check(z.int()).nonnegative(),
   missingUsersTruncated: z.boolean(),
   missingUsers: z
     .array(PagerDutyMissingUserSchema)

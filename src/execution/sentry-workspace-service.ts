@@ -60,8 +60,8 @@ import {
   readSentryDeprovision,
   type SentryDeprovisionPorts,
 } from "./sentry-deprovision.ts";
-import type { SentryWorkspaceAuthorityPins } from "./sentry-workspace-authority-pins.ts";
 import { assertSentryWorkspaceAuthorityPins } from "./sentry-workspace-authority-pins.ts";
+import type { SentryWorkspaceAuthorityPins } from "./sentry-workspace-authority-pins.ts";
 const SENTRY_APPLY_LEASE_MS = 30 * 60 * 1000;
 const SENTRY_APPLY_MIN_HEADROOM_MS = 6 * 60 * 1000;
 const SENTRY_GOOGLE_MEMBER_UNRESOLVED =

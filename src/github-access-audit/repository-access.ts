@@ -40,7 +40,7 @@ interface AccessContext {
 
 export function computeRepositoryAccess(
   github: GitHubAccessSnapshot,
-  changes: ProposedAccessChange[],
+  changes: readonly ProposedAccessChange[],
   teamMappings: Readonly<Record<string, string>>,
 ): EffectiveRepositoryAccess[] {
   const context: AccessContext = {
@@ -86,7 +86,7 @@ export function computeRepositoryAccess(
 
 function repositoryAccess(
   repo: GitHubAccessSnapshot["repositories"][number],
-  memberLogins: string[],
+  memberLogins: readonly string[],
   context: AccessContext,
 ): EffectiveRepositoryAccess[] {
   const logins = new Set(memberLogins);
@@ -194,7 +194,7 @@ export function permissionFromFlags(
 }
 
 function changeLogins(
-  changes: ProposedAccessChange[],
+  changes: readonly ProposedAccessChange[],
   kind: "team_add" | "team_remove",
 ): Set<string> {
   return new Set(
@@ -207,7 +207,7 @@ function changeLogins(
 }
 
 function subjectLogins(
-  changes: ProposedAccessChange[],
+  changes: readonly ProposedAccessChange[],
   kind: "org_add" | "org_remove",
 ): Set<string> {
   return new Set(
@@ -248,7 +248,7 @@ function descendantsIncluding(
 }
 
 function strongest(
-  items: { permission: RepositoryPermission }[],
+  items: readonly { permission: RepositoryPermission }[],
 ): RepositoryPermission {
   return items.reduce<RepositoryPermission>(
     (best, item) =>

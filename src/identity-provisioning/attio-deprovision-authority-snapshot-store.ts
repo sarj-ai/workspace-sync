@@ -15,9 +15,9 @@ export const ATTIO_DEPROVISION_AUTHORITY_SNAPSHOT_KEY =
   "identity-provisioning:attio-deprovision-authority-snapshot:v3";
 const LEGACY_ATTIO_DEPROVISION_AUTHORITY_SNAPSHOT_KEY =
   "identity-provisioning:attio-deprovision-authority-snapshot:v2";
-export const ATTIO_DEPROVISION_AUTHORITY_SNAPSHOT_MAX_AGE_MS = 20 * 60 * 1_000;
+export const ATTIO_DEPROVISION_AUTHORITY_SNAPSHOT_MAX_AGE_MS = 20 * 60 * 1000;
 export const ATTIO_DEPROVISION_AUTHORITY_SNAPSHOT_TTL_SECONDS = 60 * 60;
-export const ATTIO_DEPROVISION_AUTHORITY_SNAPSHOT_MAX_BYTES = 4 * 1_024 * 1_024;
+export const ATTIO_DEPROVISION_AUTHORITY_SNAPSHOT_MAX_BYTES = 4 * 1024 * 1024;
 const Sha256Schema = z.string().regex(/^[a-f0-9]{64}$/u);
 const LegacyAttioDeprovisionAuthoritySchema = z.strictObject({
   capturedAt: z.iso.datetime({ offset: true }),

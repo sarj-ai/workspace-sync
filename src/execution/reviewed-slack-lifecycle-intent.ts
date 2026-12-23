@@ -27,8 +27,8 @@ export const ReviewedSlackLifecycleIntentProofSchema = z
   .strictObject({
     actorHash: HashSchema,
     branchHash: HashSchema,
-    expiresAtMs: z.number().int().nonnegative(),
-    generatedAtMs: z.number().int().nonnegative(),
+    expiresAtMs: z.number().check(z.int()).nonnegative(),
+    generatedAtMs: z.number().check(z.int()).nonnegative(),
     leafPlanHash: HashSchema,
     originalPlanHash: HashSchema,
     reviewed: ReviewedSlackLifecycleRemovalSchema,
@@ -84,7 +84,7 @@ export type ReviewedProviderIntentProof = z.output<
 
 export const ClaimedReviewedSlackLifecycleIntentSchema = z
   .strictObject({
-    claimedAtMs: z.number().int().nonnegative(),
+    claimedAtMs: z.number().check(z.int()).nonnegative(),
     claimedTickId: HashSchema,
     intentId: HashSchema,
     proof: ReviewedSlackLifecycleIntentProofSchema,
@@ -134,7 +134,7 @@ export type ClaimedReviewedProviderIntent = Readonly<
 >;
 
 const RowIdentitySchema = z.strictObject({
-  "expires_at_ms": z.number().int(),
+  "expires_at_ms": z.number().check(z.int()),
   "intent_id": HashSchema,
   "proof_json": z.string(),
 });
@@ -146,7 +146,7 @@ const RowSchema = z.discriminatedUnion("state", [
   }),
   RowIdentitySchema.extend({
     state: z.literal("claimed"),
-    "claimed_at_ms": z.number().int().nonnegative(),
+    "claimed_at_ms": z.number().check(z.int()).nonnegative(),
     "claimed_tick_id": HashSchema,
   }),
 ]);

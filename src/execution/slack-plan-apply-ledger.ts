@@ -18,8 +18,8 @@ import {
   type WorkspaceDirectoryWorkflowResult,
 } from "./contracts.ts";
 import { workspaceDirectoryOperationDiagnostics } from "./workspace-directory-operation-diagnostics.ts";
-import type { WorkspaceDirectorySlackManifestItem } from "./workspace-directory-slack-manifest.ts";
 import { workspaceDirectorySlackManifest } from "./workspace-directory-slack-manifest.ts";
+import type { WorkspaceDirectorySlackManifestItem } from "./workspace-directory-slack-manifest.ts";
 import { zeroChangePlanMessage } from "./zero-change-plan-message.ts";
 
 const SUMMARY_CHANGE_KEY_SUFFIX = "plan-apply-summary";

@@ -33,9 +33,9 @@ function leaseRepository() {
       lease,
     })),
     assertActive: vi.fn<ResourceLeaseRepository["assertActive"]>(
-      async () => undefined,
+      async () => {},
     ),
-    release: vi.fn<ResourceLeaseRepository["release"]>(async () => undefined),
+    release: vi.fn<ResourceLeaseRepository["release"]>(async () => {}),
   };
 }
 
@@ -45,7 +45,7 @@ class GitHubFixture {
   collaborators: string[] = [];
   organizationId = 123;
   memberReads = 0;
-  beforeRead: (url: URL) => void = () => undefined;
+  beforeRead: (url: URL) => void = () => {};
   deletion:
     | "success"
     | "lost-response"

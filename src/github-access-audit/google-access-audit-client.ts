@@ -405,7 +405,7 @@ function membershipEvents(
 }
 
 function reportParameter(
-  parameters: {
+  parameters: readonly {
     multiValue?: string[] | undefined;
     name: string;
     value?: boolean | number | string | undefined;
@@ -438,7 +438,7 @@ function reachableGroups(
 }
 
 function normalizeUsers(
-  users: GoogleDirectoryUser[],
+  users: readonly GoogleDirectoryUser[],
   deleted: boolean,
 ): GoogleAuthoritySnapshot["users"] {
   return users.map((user) => ({

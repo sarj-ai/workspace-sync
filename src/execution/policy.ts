@@ -5,7 +5,7 @@ import { AccessGuardSettingsSchema } from "./access-guard-settings-schema.ts";
 
 const DigestSchema = z.string().regex(/^[a-f0-9]{64}$/u);
 const RevisionSchema = z.string().regex(/^[a-f0-9]{40}$/u);
-const EpochSchema = z.number().int().nonnegative();
+const EpochSchema = z.number().check(z.int()).nonnegative();
 export const CanaryResolutionPinsSchema = z.strictObject({
   tickId: DigestSchema,
   intentId: DigestSchema,
@@ -20,7 +20,7 @@ export const CanaryResolutionPinsSchema = z.strictObject({
   attemptedAtMs: EpochSchema,
   expiresAtMs: EpochSchema,
   reservedAtMs: EpochSchema,
-  revision: z.number().int().nonnegative(),
+  revision: z.number().check(z.int()).nonnegative(),
   googleUserId: z.string().regex(/^[1-9][0-9]{5,30}$/u),
   slackUserId: z.string().regex(/^U[A-Z0-9]+$/u),
   slackUserGroupId: z.string().regex(/^S[A-Z0-9]+$/u),
