@@ -89,6 +89,11 @@ const SLACK_USER_GROUP_OWNERSHIP_RANK = {
   "legacy_unmanaged": 3,
 } as const;
 
+interface PublicInvitationAuthority {
+  identityVerified: boolean;
+  readonly plan: OrgChannelPlan;
+}
+
 export interface OrgChannelSyncConfig {
   allowedPublicChannelNames: string[];
   allowedPublicChannelPrefixes: string[];
@@ -1103,15 +1108,26 @@ export class OrgChannelSyncService
       };
     }
     const invite = this.#slack.invite.bind(this.#slack);
+    let publicAuthority: PublicInvitationAuthority | undefined;
+    if (additions.every(({ isPrivate }) => !isPrivate)) {
+      try {
+        ensureWriteBudget(deadlineAt);
+        const { plan } = await this.#buildPlan(runId, deadlineAt);
+        publicAuthority = { identityVerified: false, plan };
+      } catch (error) {
+        return { error: toError(error), writes: 0 };
+      }
+    }
     let writes = 0;
     for (const expected of additions) {
-      // eslint-disable-next-line no-await-in-loop -- each invitation has a fresh authority check and provider readback.
+      // eslint-disable-next-line no-await-in-loop -- each invitation has its own channel check, lease check and provider readback.
       const result = await this.#applyDirectChannelAddition(
         expected,
         runId,
         deadlineAt,
         assertLeaseActive,
         invite,
+        publicAuthority,
       );
       writes += result.writes;
       if (result.error) return { error: result.error, writes };
@@ -1220,14 +1236,16 @@ export class OrgChannelSyncService
     deadlineAt: number,
     assertLeaseActive: (slackUserIds?: readonly string[]) => Promise<void>,
     invite: NonNullable<IOrgChannelSlackClient["invite"]>,
+    publicAuthority: PublicInvitationAuthority | undefined,
   ): Promise<{ error: Error | null; writes: number }> {
     let writes = 0;
     try {
       ensureWriteBudget(deadlineAt);
-      const fresh = await this.#buildPlan(runId, deadlineAt);
+      const { plan } =
+        publicAuthority ?? (await this.#buildPlan(runId, deadlineAt));
       if (
-        fresh.plan.errors.length > 0 ||
-        !fresh.plan.additions.some((current) =>
+        plan.errors.length > 0 ||
+        !plan.additions.some((current) =>
           sameChannelMembership(current, expected),
         )
       ) {
@@ -1252,7 +1270,13 @@ export class OrgChannelSyncService
       );
       if (before.includes(expected.slackUserId))
         return { error: null, writes: 0 };
-      await assertLeaseActive([expected.slackUserId]);
+      if (publicAuthority?.identityVerified === true) {
+        await assertLeaseActive();
+      } else {
+        await assertLeaseActive([expected.slackUserId]);
+        if (publicAuthority !== undefined)
+          publicAuthority.identityVerified = true;
+      }
       logChannelInvitation("started", expected, runId);
       writes = 1;
       try {

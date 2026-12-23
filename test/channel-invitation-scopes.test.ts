@@ -415,6 +415,23 @@ describe("Slack invitation scope compatibility", () => {
     },
   );
 
+  it("reads full authority once for one person's public channels", async () => {
+    const f = serviceFixture(["channels:write.invites"]);
+    const reserve = vi.fn(async (_googleUserId: string) => {});
+    const result = await f.service.run({
+      ...RUN,
+      identityBudget: { required: true, reserve },
+    });
+    expect(result).toMatchObject({ status: "success", writes: 5 });
+    expect(f.invite).toHaveBeenCalledTimes(5);
+    expect(new Set(f.invite.mock.calls.map(([, userId]) => userId)).size).toBe(
+      1,
+    );
+    expect(f.getChannelIdentity).toHaveBeenCalledTimes(5);
+    expect(reserve).toHaveBeenCalledOnce();
+    expect(f.listSnapshot).toHaveBeenCalledTimes(4);
+  });
+
   it("still stops unwritten invitations when channel authority changes after a verified write", async () => {
     const f = serviceFixture(["channels:write.invites"]);
     const invite = f.invite.getMockImplementation();
