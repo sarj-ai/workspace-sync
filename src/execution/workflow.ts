@@ -179,10 +179,10 @@ export function parseSuccessfulWorkflowResult(
   expectedAuthorizedActionIds?: WorkspaceDirectoryWorkflowParams["authorizedActionIds"],
 ): null | WorkspaceDirectoryWorkflowResult {
   const parsed = WorkspaceDirectoryWorkflowResultSchema.safeParse(raw);
-  if (!parsed.success) return null;
   if (
-    expectedPlanHash !== undefined &&
-    parsed.data.planHash !== expectedPlanHash
+    !parsed.success ||
+    (expectedPlanHash !== undefined &&
+      parsed.data.planHash !== expectedPlanHash)
   )
     return null;
   const executionId = expectedExecutionId ?? parsed.data.executionId;

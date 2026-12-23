@@ -306,7 +306,7 @@ describe("KV Attio deprovision authority snapshot store", () => {
 
   it("rejects absent, malformed, future, and stale values", async () => {
     const nowMs = Date.parse(NOW);
-    const options = { maxAgeMs: 20 * 60 * 1_000, now: () => nowMs };
+    const options = { maxAgeMs: 20 * 60 * 1000, now: () => nowMs };
     await expect(
       new KvAttioDeprovisionAuthoritySnapshotStore(
         memoryKv().kv,
@@ -358,7 +358,7 @@ describe("KV Attio deprovision authority snapshot store", () => {
 
   it("accepts the exact maximum-age boundary", async () => {
     const nowMs = Date.parse(NOW);
-    const maxAgeMs = 20 * 60 * 1_000;
+    const maxAgeMs = 20 * 60 * 1000;
     const capturedAt = new Date(nowMs - maxAgeMs).toISOString();
     const store = new KvAttioDeprovisionAuthoritySnapshotStore(
       memoryKv(JSON.stringify(storedSnapshot({ capturedAt }))).kv,
@@ -397,7 +397,7 @@ describe("KV Attio deprovision authority snapshot store", () => {
   );
 
   it("guards reads and writes below the 4 MiB hard maximum", async () => {
-    const maxPayloadBytes = 1_024;
+    const maxPayloadBytes = 1024;
     const options = { maxPayloadBytes, now: () => Date.parse(NOW) };
     await expect(
       new KvAttioDeprovisionAuthoritySnapshotStore(
@@ -438,7 +438,7 @@ describe("KV Attio deprovision authority snapshot store", () => {
     expect(
       () =>
         new KvAttioDeprovisionAuthoritySnapshotStore(memoryKv().kv, {
-          maxPayloadBytes: 4 * 1_024 * 1_024 + 1,
+          maxPayloadBytes: 4 * 1024 * 1024 + 1,
         }),
     ).toThrow(/hard Workers KV snapshot limit/u);
   });

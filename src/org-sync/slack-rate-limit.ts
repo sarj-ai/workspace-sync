@@ -1,11 +1,11 @@
 import type { Sleep } from "./http.ts";
 
-const DEFAULT_SLACK_RATE_LIMIT_WAIT_MS = 1_000;
+const DEFAULT_SLACK_RATE_LIMIT_WAIT_MS = 1000;
 
 export function slackRetryAfterMs(response: Response): number {
   const value = response.headers.get("retry-after")?.trim();
   if (value && /^\d+(?:\.\d+)?$/u.test(value)) {
-    const milliseconds = Number(value) * 1_000;
+    const milliseconds = Number(value) * 1000;
     if (Number.isFinite(milliseconds))
       return Math.max(1, Math.ceil(milliseconds));
   }

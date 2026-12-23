@@ -59,7 +59,7 @@ export const OperationDiagnosticSchema = z
     actionId: OperationIdentifierSchema.optional(),
     code: z.string().trim().min(1).max(100),
     context: ProviderReadinessContextSchema.optional(),
-    message: z.string().trim().min(1).max(2_000),
+    message: z.string().trim().min(1).max(2000),
     severity: z.enum(["blocker", "warning", "info"]),
   })
   .superRefine(validateProviderReadinessDiagnosticContext);
@@ -69,18 +69,18 @@ export const SourceFingerprintSchema = z.strictObject({
   authority: z.string().trim().min(1).max(100),
   resourceId: z.string().trim().min(1).max(500),
   resourceType: z.string().trim().min(1).max(100),
-  version: z.string().min(1).max(2_000),
+  version: z.string().min(1).max(2000),
 });
 export type SourceFingerprint = z.output<typeof SourceFingerprintSchema>;
 
 export const OperationConfirmationCountsSchema = z.record(
   OperationConfirmationKeySchema,
-  z.number().int().positive(),
+  z.number().check(z.int()).positive(),
 );
 
 const OperationConfirmationSchema = z.strictObject({
   allowed: z.boolean(),
-  expectedCount: z.number().int().nonnegative(),
+  expectedCount: z.number().check(z.int()).nonnegative(),
 });
 
 export const ManagedChangeSchema = z.strictObject({
@@ -90,9 +90,9 @@ export const ManagedChangeSchema = z.strictObject({
   before: JsonValueSchema.nullable(),
   confirmationCounts: OperationConfirmationCountsSchema.optional(),
   details: JsonValueSchema,
-  display: z.string().trim().min(1).max(2_000),
+  display: z.string().trim().min(1).max(2000),
   kind: z.enum(["add", "change", "remove", "invoke"]),
-  reason: z.string().trim().min(1).max(2_000),
+  reason: z.string().trim().min(1).max(2000),
   resource: z.strictObject({
     id: z.string().trim().min(1).max(500),
     type: z.string().trim().min(1).max(100),
@@ -102,11 +102,11 @@ export const ManagedChangeSchema = z.strictObject({
 export type ManagedChange = z.output<typeof ManagedChangeSchema>;
 
 export const PlanSummarySchema = z.strictObject({
-  add: z.number().int().nonnegative(),
-  change: z.number().int().nonnegative(),
-  invoke: z.number().int().nonnegative(),
-  remove: z.number().int().nonnegative(),
-  total: z.number().int().nonnegative(),
+  add: z.number().check(z.int()).nonnegative(),
+  change: z.number().check(z.int()).nonnegative(),
+  invoke: z.number().check(z.int()).nonnegative(),
+  remove: z.number().check(z.int()).nonnegative(),
+  total: z.number().check(z.int()).nonnegative(),
 });
 export type PlanSummary = z.output<typeof PlanSummarySchema>;
 

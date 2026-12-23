@@ -15,8 +15,8 @@ import {
   OperationSourceError,
   type RegisteredOperation,
 } from "../operations/registry.ts";
-import type { SourceFingerprint } from "../operations/schemas.ts";
 import { JsonValueSchema } from "../operations/schemas.ts";
+import type { SourceFingerprint } from "../operations/schemas.ts";
 
 export const GITHUB_IDENTITY_ADMIN_ATTESTATION_OPERATION_ID =
   "workspace-directory.github-identity-attest";

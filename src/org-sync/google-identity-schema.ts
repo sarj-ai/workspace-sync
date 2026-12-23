@@ -15,11 +15,11 @@ import {
   GoogleIdentityMaintenanceFenceError,
   type GoogleIdentityMaintenanceWriteGuard,
 } from "../identity-sync/google-identity-maintenance-fence-error.ts";
+import { GoogleIdentityParentBoundarySchema } from "../identity-sync/google-identity-parent-boundary-schema.ts";
 import type {
   GoogleIdentityParentContext,
   GoogleIdentityParentDispatch,
 } from "../identity-sync/google-identity-parent-boundary-schema.ts";
-import { GoogleIdentityParentBoundarySchema } from "../identity-sync/google-identity-parent-boundary-schema.ts";
 import { GoogleIdentityParentPreflightError } from "../identity-sync/google-identity-parent-preflight-error.ts";
 import { JsonValueSchema } from "../operations/schemas.ts";
 import { logEvent } from "../shared/log-event.ts";

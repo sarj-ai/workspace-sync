@@ -168,8 +168,8 @@ describe("Google organization chart renderer", () => {
     const svg = renderOrgChartSvg([root, ...reports]);
     const viewBox = /viewBox="0 0 (\d+) (\d+)"/.exec(svg);
     expect(viewBox).not.toBeNull();
-    expect(Number(viewBox?.[1])).toBeLessThan(1_000);
-    expect(Number(viewBox?.[2])).toBeGreaterThan(4_000);
+    expect(Number(viewBox?.[1])).toBeLessThan(1000);
+    expect(Number(viewBox?.[2])).toBeGreaterThan(4000);
   });
 
   it("marks non-root manager and department gaps and validates the authority policy", () => {

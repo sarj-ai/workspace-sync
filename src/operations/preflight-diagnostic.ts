@@ -39,8 +39,8 @@ export const PreflightDiagnosticSchema = z.strictObject({
   status: PreflightStatusSchema,
   state: PreflightStateSchema,
   code: PreflightCodeSchema.nullable(),
-  pendingCount: z.number().int().nonnegative(),
-  skippedCount: z.number().int().nonnegative(),
+  pendingCount: z.number().check(z.int()).nonnegative(),
+  skippedCount: z.number().check(z.int()).nonnegative(),
 });
 
 /* Ephemeral read evidence, never a reusable APPLY authorization. */

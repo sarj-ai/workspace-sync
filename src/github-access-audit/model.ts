@@ -55,7 +55,7 @@ const ProposedAccessChangeSchema = z.object({
   safelyActionable: z.boolean(),
   subject: z.object({
     email: z.email().optional(),
-    githubId: z.number().int().positive().optional(),
+    githubId: z.number().check(z.int()).positive().optional(),
     googleId: z.string().min(1).optional(),
     login: z.string().min(1).optional(),
   }),
@@ -81,7 +81,7 @@ const AuditedTeamSchema = GitHubTeamSchema.extend({
 export const GithubAccessAuditReportSchema = z.object({
   complete: z.boolean(),
   contentHash: z.string().regex(/^[a-f0-9]{64}$/u),
-  counts: z.record(z.string(), z.number().int().nonnegative()),
+  counts: z.record(z.string(), z.number().check(z.int()).nonnegative()),
   errors: z.array(z.string()),
   generatedAt: z.iso.datetime(),
   identityMismatches: z.array(

@@ -14,7 +14,7 @@ const SCIM_LIST_RESPONSE_SCHEMA =
   "urn:ietf:params:scim:api:messages:2.0:ListResponse";
 const SCIM_PAGE_SIZE = 100;
 const DEFAULT_MAX_PAGES = 20;
-const MAX_RESPONSE_BYTES = 2 * 1_024 * 1_024;
+const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
 const EmailSchema = z.string().trim().toLowerCase().pipe(z.email());
 const WorkspaceIdSchema = z.uuid().brand<"AttioWorkspaceId">();
@@ -30,7 +30,7 @@ const AttioScimStatusSchema = z.enum(["available", "payment-required"]);
 const AttioCaptureConfigurationSchema = z.strictObject({
   apiKey: z.string().trim().min(1),
   expectedWorkspaceId: WorkspaceIdSchema,
-  maxPages: z.number().int().positive().max(100),
+  maxPages: z.number().check(z.int()).positive().max(100),
 });
 
 const AttioTokenMetadataResponseSchema = z.discriminatedUnion("active", [
@@ -68,10 +68,10 @@ const AttioScimUserResponseSchema = z.object({
 
 const AttioScimUsersPageResponseSchema = z.object({
   Resources: z.array(AttioScimUserResponseSchema),
-  itemsPerPage: z.number().int().nonnegative(),
+  itemsPerPage: z.number().check(z.int()).nonnegative(),
   schemas: z.tuple([z.literal(SCIM_LIST_RESPONSE_SCHEMA)]),
-  startIndex: z.number().int().positive(),
-  totalResults: z.number().int().nonnegative(),
+  startIndex: z.number().check(z.int()).positive(),
+  totalResults: z.number().check(z.int()).nonnegative(),
 });
 
 const AttioWorkspaceMemberResponseSchema = z.object({

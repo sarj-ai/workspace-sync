@@ -47,16 +47,16 @@ export const AccessGuardSettingsSchema = z.strictObject({
     .describe("Unsigned scheduled mutation is permanently disabled"),
   maxReviewedLinearSuspensions: z
     .number()
-    .int()
+    .check(z.int())
     .nonnegative()
     .describe("Checked-in cap for signed Workspace Directory PLAN/APPLY"),
   minimumProviderAccounts: z
     .strictObject({
-      attio: z.number().int().positive(),
-      github: z.number().int().positive(),
-      linear: z.number().int().positive(),
-      pagerduty: z.number().int().positive(),
-      slack: z.number().int().positive(),
+      attio: z.number().check(z.int()).positive(),
+      github: z.number().check(z.int()).positive(),
+      linear: z.number().check(z.int()).positive(),
+      pagerduty: z.number().check(z.int()).positive(),
+      slack: z.number().check(z.int()).positive(),
     })
     .describe(
       "Conservative fail-closed account floors for every provider snapshot",

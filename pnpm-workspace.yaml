@@ -9,6 +9,26 @@ minimumReleaseAgeStrict: true
 minimumReleaseAgeIgnoreMissingTime: false
 # Exact direct releases are reviewed against upstream registry metadata.
 minimumReleaseAgeExclude:
+  # Exact TypeScript 7.1 tooling required by Code Standards 9.810.0, approved by the owner on
+  # 2026-12-22. Remove after 2027-01-01; the general 14-day gate stays in force.
+  - "tsrs@7.1.0"
+  - "@tsrs/win32-x64@7.1.0"
+  - "@tsrs/darwin-x64@7.1.0"
+  - "@tsrs/win32-arm64@7.1.0"
+  - "@tsrs/darwin-arm64@7.1.0"
+  - "@tsrs/linux-x64-gnu@7.1.0"
+  - "@tsrs/linux-x64-musl@7.1.0"
+  - "@tsrs/linux-arm64-gnu@7.1.0"
+  - "@tsrs/linux-arm64-musl@7.1.0"
+  - "oxlint-tsgolint@7.1.2000"
+  - "@oxlint-tsgolint/linux-x64@7.1.2000"
+  - "@oxlint-tsgolint/win32-x64@7.1.2000"
+  - "@oxlint-tsgolint/darwin-x64@7.1.2000"
+  - "@oxlint-tsgolint/linux-arm64@7.1.2000"
+  - "@oxlint-tsgolint/win32-arm64@7.1.2000"
+  - "@oxlint-tsgolint/darwin-arm64@7.1.2000"
+  - "eslint-plugin-zod@5.5.0"
+  - "@eslint-zod/utils@8.0.0"
   - "@cloudflare/workers-types@5.20261108.1"
   - "@oxfmt/binding-android-arm-eabi@0.78.0"
   - "@oxfmt/binding-android-arm64@0.78.0"
@@ -224,9 +244,9 @@ minimumReleaseAgeExclude:
   - "satteri@0.11.6"
   - "shiki@4.6.0"
   - "vite@8.3.6"
-  - "@sarj/eslint-plugin@19.28.0"
   # Exact security patch overriding svgo's css-what range; qualified by the docs site build.
   - "css-what@8.1.0"
+  - "@sarj/eslint-plugin@19.210.0"
 # Exact tested Standards peers; registry integrity is reviewed before resolution.
 trustPolicyExclude:
   - "@oxfmt/binding-android-arm-eabi@0.78.0"
@@ -300,6 +320,8 @@ peerDependencyRules:
 
 # Exact security patches for development-only transitive advisories.
 overrides:
+  "domutils@>=3.0.0 <4.1.2": 4.1.2
+  "postcss-selector-parser@>=7.0.0 <7.1.8": 7.1.8
   css-what: 8.1.0
   parse5@8.0.0: 8.1.1
   ws: 8.23.1

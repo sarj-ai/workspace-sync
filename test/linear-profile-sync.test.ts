@@ -199,9 +199,9 @@ describe("Linear profile sync apply", () => {
         "suspension-child-run",
         budget,
         {
-          assertFinalSourceAuthority: async () => undefined,
-          assertWriteAuthority: async () => undefined,
-          assertFreshPlan: () => undefined,
+          assertFinalSourceAuthority: async () => {},
+          assertWriteAuthority: async () => {},
+          assertFreshPlan: () => {},
         },
       ),
     ).resolves.toMatchObject({ outcome: "failed_closed" });

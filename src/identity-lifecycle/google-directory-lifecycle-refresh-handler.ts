@@ -1,13 +1,13 @@
 import type { IdentityProvisioningExecutionPolicy } from "../identity-provisioning/contracts.ts";
 import type { IdentityProvisioningReconciler } from "../identity-provisioning/orchestrator.ts";
+import {
+  IdentityLifecycleEventInputSchema,
+  IdentityTombstoneInputSchema,
+} from "../identity-provisioning/persistence.ts";
 import type {
   IdentityLifecycleEventClaim,
   IdentityLifecycleEventStore,
   IdentityProvisioningClaim,
-} from "../identity-provisioning/persistence.ts";
-import {
-  IdentityLifecycleEventInputSchema,
-  IdentityTombstoneInputSchema,
 } from "../identity-provisioning/persistence.ts";
 import type { GoogleDirectoryUser } from "../org-sync/model.ts";
 import { logEvent } from "../shared/log-event.ts";
@@ -26,7 +26,7 @@ import { projectGoogleDirectoryAuthority } from "./project-google-directory-auth
 
 const REFRESH_DEADLINE_MS = 30_000;
 const CLAIM_DURATION_MS = 60_000;
-const TOMBSTONE_RETENTION_MS = 90 * 24 * 60 * 60 * 1_000;
+const TOMBSTONE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const MAX_RECOVERY_EVENTS = 25;
 
 export type GoogleDirectoryLifecycleRefreshClient =

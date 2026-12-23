@@ -51,7 +51,7 @@ function fixture() {
     account,
     order,
     provider: new LinearAccessProvider("test-key", TENANT, fetchImpl),
-    reserve: vi.fn(async () => undefined),
+    reserve: vi.fn(async () => {}),
   };
 }
 
@@ -85,7 +85,7 @@ describe("Linear suspension final parent boundary", () => {
         "run",
         { required: true, reserve },
         {
-          assertFinalSourceAuthority: async () => undefined,
+          assertFinalSourceAuthority: async () => {},
           assertWriteAuthority,
           assertFreshPlan: () => {
             order.push("expiry");
@@ -115,7 +115,7 @@ describe("Linear suspension final parent boundary", () => {
         "run",
         { required: true, reserve },
         {
-          assertFinalSourceAuthority: async () => undefined,
+          assertFinalSourceAuthority: async () => {},
           assertWriteAuthority: async () => {
             if (drift === "authority") {
               account.active = false;

@@ -10,22 +10,22 @@ const ResourceKeySchema = z
 const OwnerIdSchema = z.uuid().brand<"ResourceLeaseOwnerId">();
 const GenerationSchema = z
   .number()
-  .int()
+  .check(z.int())
   .positive()
   .brand<"ResourceLeaseGeneration">();
 const EpochMillisecondsSchema = z
   .number()
-  .int()
+  .check(z.int())
   .nonnegative()
   .brand<"EpochMilliseconds">();
 const NonnegativeDurationSchema = z
   .number()
-  .int()
+  .check(z.int())
   .nonnegative()
   .brand<"NonnegativeDurationMilliseconds">();
 const PositiveDurationSchema = z
   .number()
-  .int()
+  .check(z.int())
   .positive()
   .brand<"PositiveDurationMilliseconds">();
 const LeaseRowSchema = z.strictObject({

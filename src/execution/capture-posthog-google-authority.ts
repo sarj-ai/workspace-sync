@@ -13,7 +13,7 @@ import type { PosthogMembershipPolicy } from "../workspace-directory/posthog-mem
 
 export async function capturePosthogGoogleAuthority(
   policy: PosthogMembershipPolicy,
-  users: GoogleDirectoryUser[],
+  users: readonly GoogleDirectoryUser[],
   groups: GoogleGroupSnapshot[],
   authority: EmployeeEntitlementAuthority,
 ) {
@@ -42,7 +42,7 @@ export async function capturePosthogGoogleAuthority(
 }
 function reachableGroups(
   policy: PosthogMembershipPolicy,
-  groups: GoogleGroupSnapshot[],
+  groups: readonly GoogleGroupSnapshot[],
 ) {
   const root = groups.find((group) => group.id === policy.authorityGroupId);
   if (
@@ -75,8 +75,8 @@ function reachableGroups(
   return reachable.values().toArray();
 }
 function desiredPeople(
-  groups: GoogleGroupSnapshot[],
-  users: GoogleDirectoryUser[],
+  groups: readonly GoogleGroupSnapshot[],
+  users: readonly GoogleDirectoryUser[],
   authority: EmployeeEntitlementAuthority,
 ) {
   const byId = new Map(users.map((user) => [user.id, user]));

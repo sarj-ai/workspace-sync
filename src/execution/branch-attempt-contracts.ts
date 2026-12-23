@@ -16,7 +16,7 @@ import {
 import { WorkspaceDirectoryBranchIdSchema } from "./flow.ts";
 
 const DigestSchema = z.string().regex(/^[a-f0-9]{64}$/u);
-const TimeSchema = z.number().int().nonnegative();
+const TimeSchema = z.number().check(z.int()).nonnegative();
 const BranchSystem = {
   "access-guard": "linear",
   "drive-org-chart": "google-drive",

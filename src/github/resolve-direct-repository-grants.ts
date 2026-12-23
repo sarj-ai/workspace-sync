@@ -9,7 +9,7 @@ const BUILT_IN_ROLES: ReadonlyMap<string, string> = new Map([
 ]);
 
 const PinSchema = z.object({
-  databaseId: z.number().int().positive(),
+  databaseId: z.number().check(z.int()).positive(),
   nameWithOwner: z.string(),
 });
 const PageSchema = z.object({
@@ -19,7 +19,7 @@ const PageSchema = z.object({
         edges: z.array(
           z.object({
             node: z.object({
-              databaseId: z.number().int().positive(),
+              databaseId: z.number().check(z.int()).positive(),
               login: z.string().min(1),
             }),
             permissionSources: z.array(
@@ -28,7 +28,7 @@ const PageSchema = z.object({
                 roleName: z.string().min(1).nullable(),
                 source: z.object({
                   kind: z.string(),
-                  databaseId: z.number().int().positive().optional(),
+                  databaseId: z.number().check(z.int()).positive().optional(),
                   login: z.string().optional(),
                   nameWithOwner: z.string().optional(),
                 }),

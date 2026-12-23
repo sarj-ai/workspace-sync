@@ -11,6 +11,11 @@ import { runtimeFetch } from "../clients/runtime-fetch.ts";
 import { fetchPort } from "../runtime/fetch-port.ts";
 import { providerWrite } from "../runtime/provider-write.ts";
 import { sha256 } from "../runtime/sha256.ts";
+import {
+  identityProvisioningSha256,
+  ProviderApplyReceiptSchema,
+  providerLifecycleProtocol,
+} from "./contracts.ts";
 import type {
   IdentityProviderPlanner,
   IdentityProviderPlanningContext,
@@ -19,11 +24,6 @@ import type {
   ProviderObservation,
   ProviderPlanningDecision,
   ProviderVerification,
-} from "./contracts.ts";
-import {
-  identityProvisioningSha256,
-  ProviderApplyReceiptSchema,
-  providerLifecycleProtocol,
 } from "./contracts.ts";
 import {
   type IdentityWriteBudget,
@@ -43,11 +43,11 @@ const GitHubOrganizationLoginSchema = z
   .transform((value) => value.toLowerCase())
   .brand<"GitHubOrganizationLogin">();
 const GitHubOrganizationSchema = z.object({
-  id: z.number().int().positive(),
+  id: z.number().check(z.int()).positive(),
   login: GitHubOrganizationLoginSchema,
 });
 const GitHubUserSchema = z.object({
-  id: z.number().int().positive(),
+  id: z.number().check(z.int()).positive(),
   login: GitHubLoginSchema,
 });
 const GitHubMembershipSchema = z.object({
@@ -56,13 +56,13 @@ const GitHubMembershipSchema = z.object({
   user: GitHubUserSchema,
 });
 const GitHubInvitationSchema = z.object({
-  id: z.number().int().positive(),
+  id: z.number().check(z.int()).positive(),
   login: GitHubLoginSchema.nullish(),
   email: z.email().nullish(),
   invitee: GitHubUserSchema.nullish(),
 });
 const GitHubCredentialAuthorizationSchema = z.object({
-  "credential_id": z.number().int().positive(),
+  "credential_id": z.number().check(z.int()).positive(),
   login: GitHubLoginSchema,
 });
 const GitHubManagedDeprovisionConfigSchema = z.strictObject({

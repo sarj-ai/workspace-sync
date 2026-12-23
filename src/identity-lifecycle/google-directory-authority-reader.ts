@@ -24,7 +24,7 @@ export interface GoogleDirectoryAuthoritySourcePort {
   ): Promise<GoogleDirectoryUser[]>;
 }
 
-// eslint-disable-next-line @sarj/require-port-for-service, @sarj/require-interface-for-exported-class -- Callers use this concrete boundary; a second public interface would be unused duplication.
+// eslint-disable-next-line @sarj/require-port-for-service -- Callers use this concrete boundary; a second public interface would be unused duplication.
 export class GoogleDirectoryAuthorityReader {
   readonly #directory: GoogleDirectoryAuthoritySourcePort;
 

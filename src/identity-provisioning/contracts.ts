@@ -1,14 +1,14 @@
 import { z } from "zod";
 
-import type {
-  AuthorityIdentity,
-  DesiredProvisioningPlan,
-  ProvisioningProviderId,
-} from "../catalog/identity-authority.ts";
 import {
   ProviderAccountSchema,
   ProvisioningIdempotencyKeySchema,
   ProvisioningProviderIdSchema,
+} from "../catalog/identity-authority.ts";
+import type {
+  AuthorityIdentity,
+  DesiredProvisioningPlan,
+  ProvisioningProviderId,
 } from "../catalog/identity-authority.ts";
 import type { EmployeeEntitlementAuthority } from "./employee-entitlement-policy.ts";
 

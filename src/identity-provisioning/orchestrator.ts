@@ -7,14 +7,6 @@ import {
 } from "../catalog/identity-authority.ts";
 import { sha256 } from "../runtime/sha256.ts";
 import { logEvent } from "../shared/log-event.ts";
-import type {
-  IdentityProviderConnector,
-  IdentityProviderPlanningContext,
-  IdentityProvisioningExecutionPolicy,
-  IdentityProvisioningSha256,
-  ProviderLifecycleAction,
-  ProviderPlanningDecision,
-} from "./contracts.ts";
 import {
   IdentityProvisioningExecutionPolicySchema,
   identityProvisioningSha256,
@@ -23,16 +15,24 @@ import {
   ProviderObservationSchema,
   ProviderVerificationSchema,
 } from "./contracts.ts";
-import { bootstrapEmployeeEntitlementAuthority } from "./employee-entitlement-policy.ts";
 import type {
-  IdentityReconciliationExecutionStore,
-  IdentityReconciliationOperationClaim,
-  IdentityReconciliationRunId,
-} from "./persistence.ts";
+  IdentityProviderConnector,
+  IdentityProviderPlanningContext,
+  IdentityProvisioningExecutionPolicy,
+  IdentityProvisioningSha256,
+  ProviderLifecycleAction,
+  ProviderPlanningDecision,
+} from "./contracts.ts";
+import { bootstrapEmployeeEntitlementAuthority } from "./employee-entitlement-policy.ts";
 import {
   IdentityReconciliationRunIdSchema,
   identityReconciliationOperationInput,
   identityReconciliationRunInput,
+} from "./persistence.ts";
+import type {
+  IdentityReconciliationExecutionStore,
+  IdentityReconciliationOperationClaim,
+  IdentityReconciliationRunId,
 } from "./persistence.ts";
 import { protectedIdentityBlocker } from "./protected-identity-blocker.ts";
 

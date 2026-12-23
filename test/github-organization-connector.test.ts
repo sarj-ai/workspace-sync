@@ -28,8 +28,8 @@ const GITHUB_USER_ID = "583231" as GitHubUserId;
 const GOOGLE_USER_ID = "123456789" as GoogleUserId;
 const AUTHORITY_DIGEST = "a".repeat(64);
 const WRITE_CONTEXT = {
-  assertWriteAuthority: async () => undefined,
-  assertFreshPlan: () => undefined,
+  assertWriteAuthority: async () => {},
+  assertFreshPlan: () => {},
 };
 
 function presentDesired() {
@@ -368,7 +368,7 @@ describe("GitHub organization provisioning connector", () => {
           order.push("google");
           return desired;
         },
-        { required: true, reserve: async () => undefined },
+        { required: true, reserve: async () => {} },
         {
           assertWriteAuthority: async (actual) => {
             expect(actual).toEqual(plan.operations[0]);
@@ -473,7 +473,7 @@ describe("GitHub organization provisioning connector", () => {
         throw new Error("expected operation");
       const order: string[] = [];
       const execute = vi.fn();
-      const reserve = vi.fn(async () => undefined);
+      const reserve = vi.fn(async () => {});
       const refreshDesired = vi.fn(async (id: string) => {
         expect(id).toBe(GOOGLE_USER_ID);
         order.push("google");

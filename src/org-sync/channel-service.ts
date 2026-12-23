@@ -17,16 +17,16 @@ import {
   assertReviewedLifecycleIdentity,
   type LifecycleRemovalEvidence,
 } from "./assert-reviewed-lifecycle-removal.ts";
+import {
+  removeProvenanceQualifiedChannelMemberships,
+  selectProvenanceCaptureChannelIds,
+} from "./channel-membership-provenance.ts";
 import type {
   ChannelMembershipObservation,
   ChannelMembershipProvenanceRepository,
   ChannelMembershipProvenanceSource,
   ChannelMembershipRemovalCandidate,
   ChannelMembershipRemovalPlan,
-} from "./channel-membership-provenance.ts";
-import {
-  removeProvenanceQualifiedChannelMemberships,
-  selectProvenanceCaptureChannelIds,
 } from "./channel-membership-provenance.ts";
 import {
   type AllTeamPolicy,

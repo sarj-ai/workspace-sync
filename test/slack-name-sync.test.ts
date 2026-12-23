@@ -269,7 +269,7 @@ describe("Google-authoritative Slack name planning", () => {
     const slack = {
       getProfile: vi.fn(async () => target.profile),
       listSnapshot: vi.fn(async () => snapshot(target)),
-      setProfile: vi.fn(async () => undefined),
+      setProfile: vi.fn(async () => {}),
     };
     const audited = await auditSlackNameSync([google()], slack, TEAM_ID);
     const action = audited.actions[0];

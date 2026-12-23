@@ -2,6 +2,7 @@ import type {
   AuthorityIdentity,
   DesiredProvisioningPlan,
 } from "../catalog/identity-authority.ts";
+import { providerLifecycleProtocol } from "./contracts.ts";
 import type {
   AuditOnlyIdentityProviderConnector,
   IdentityProviderObserver,
@@ -12,7 +13,6 @@ import type {
   ProviderPlanningDecision,
   ProviderVerification,
 } from "./contracts.ts";
-import { providerLifecycleProtocol } from "./contracts.ts";
 
 export class GitHubAuditOnlyConnector implements AuditOnlyIdentityProviderConnector {
   readonly protocol = providerLifecycleProtocol({

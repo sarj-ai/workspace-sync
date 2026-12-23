@@ -10,7 +10,7 @@ describe("Google Directory full reconciliation", () => {
       { listAllUsers, listDeletedUsers: vi.fn() },
       { reconcileUser },
       false,
-    ).reconcile(1_000);
+    ).reconcile(1000);
 
     expect(result).toEqual({ kind: "disabled" });
     expect(listAllUsers).not.toHaveBeenCalled();
@@ -77,7 +77,7 @@ describe("Google Directory full reconciliation", () => {
       true,
     );
 
-    await expect(reconciler.reconcile(1_000)).rejects.toThrow(
+    await expect(reconciler.reconcile(1000)).rejects.toThrow(
       "google_directory_full_reconciliation_identity_overlap",
     );
   });
@@ -111,7 +111,7 @@ describe("Google Directory full reconciliation", () => {
       true,
     );
 
-    await expect(reconciler.reconcile(1_000)).rejects.toThrow(
+    await expect(reconciler.reconcile(1000)).rejects.toThrow(
       "google_directory_full_reconciliation_incomplete",
     );
     expect(recoverPending).toHaveBeenCalledOnce();

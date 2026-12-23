@@ -101,7 +101,7 @@ describe("SarjIdentity Google Workspace schema", () => {
   it("creates a missing schema and requires an exact read-back before succeeding", async () => {
     let created = false;
     const gateway: GoogleWorkspaceIdentitySchemaGateway = {
-      addFields: async () => undefined,
+      addFields: async () => {},
       createSchema: async (input) => {
         expect(input).toEqual({
           displayName: "SarjIdentity",
@@ -130,7 +130,7 @@ describe("SarjIdentity Google Workspace schema", () => {
         expect(fields).toEqual([SARJ_IDENTITY_SCHEMA_FIELDS[1]]);
         added = true;
       },
-      createSchema: async () => undefined,
+      createSchema: async () => {},
       readSchema: async () =>
         schemaSnapshot(
           added
@@ -210,7 +210,7 @@ describe("SarjIdentity Google Workspace schema", () => {
     let current: unknown = null;
     let writes = 0;
     const gateway: GoogleWorkspaceIdentitySchemaGateway = {
-      addFields: async () => undefined,
+      addFields: async () => {},
       createSchema: async () => {
         writes++;
       },
@@ -229,7 +229,7 @@ describe("SarjIdentity Google Workspace schema", () => {
   it("accepts a lost mutation response only after exact post-read verification", async () => {
     let current: unknown = null;
     const gateway: GoogleWorkspaceIdentitySchemaGateway = {
-      addFields: async () => undefined,
+      addFields: async () => {},
       createSchema: async () => {
         current = schemaSnapshot();
         throw new Error("response_lost_after_commit");
@@ -436,7 +436,7 @@ describe("Google Workspace GitHub identity mapping", () => {
           throw new Error("response_lost_after_commit");
         },
       },
-      { readbackDelaysMs: [10, 20], sleep: async () => undefined },
+      { readbackDelaysMs: [10, 20], sleep: async () => {} },
     );
     const plan = await service.plan({
       desired: { githubLogin: "octocat", githubUserId: "583231" },
@@ -464,7 +464,7 @@ describe("Google Workspace GitHub identity mapping", () => {
       },
       {
         readbackDelaysMs: [10, 20],
-        sleep: async () => undefined,
+        sleep: async () => {},
       },
     );
     const plan = await service.plan({

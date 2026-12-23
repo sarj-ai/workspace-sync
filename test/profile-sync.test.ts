@@ -33,7 +33,7 @@ describe("SlackProfileSync plan/apply", () => {
     const fixture = profileSyncFixture();
     const plan = await fixture.sync.plan();
     fixture.getProfile.mockClear();
-    const reserve = vi.fn(async (_id: string) => undefined);
+    const reserve = vi.fn(async (_id: string) => {});
     const result = await fixture.sync.apply(plan, {
       identityBudget: { required: true, reserve },
     });
@@ -54,7 +54,7 @@ describe("SlackProfileSync plan/apply", () => {
     fixture.state.user.organizations = [
       { department: "Engineering", primary: true, title: "Principal Engineer" },
     ];
-    const reserve = vi.fn(async (_id: string) => undefined);
+    const reserve = vi.fn(async (_id: string) => {});
     const result = await fixture.sync.apply(plan, {
       identityBudget: { required: true, reserve },
     });
@@ -89,7 +89,7 @@ describe("SlackProfileSync plan/apply", () => {
         ...fixture.state.profile,
         title: "Staff Engineer",
       });
-    const reserve = vi.fn(async (_id: string) => undefined);
+    const reserve = vi.fn(async (_id: string) => {});
     const result = await fixture.sync.apply(plan, {
       identityBudget: { required: true, reserve },
     });

@@ -8,8 +8,8 @@ interface ReconcileIssueSetResult {
   resolvedIssueIds: string[];
 }
 
-export const ACCESS_GUARD_MIN_INTERVAL_MS = 48 * 60 * 60 * 1_000;
-export const ACCESS_GUARD_INCOMPLETE_RETRY_MS = 55 * 60 * 1_000;
+export const ACCESS_GUARD_MIN_INTERVAL_MS = 48 * 60 * 60 * 1000;
+export const ACCESS_GUARD_INCOMPLETE_RETRY_MS = 55 * 60 * 1000;
 
 export const AccessGuardAnchorSchema = z.object({
   issueIds: z.array(z.string().min(1)).default([]),
@@ -51,7 +51,7 @@ export function canApplyLinearPlan(plan: AccessGuardPlan): boolean {
 
 export function reconcileIssueSet(
   previous: AccessGuardAnchor | null,
-  issues: AccessIssue[],
+  issues: readonly AccessIssue[],
   completedAt: Date,
   outcome: "complete" | "incomplete",
 ): ReconcileIssueSetResult {

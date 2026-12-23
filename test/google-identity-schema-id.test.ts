@@ -19,7 +19,7 @@ function fixture(converged = false) {
     addFields: vi.fn(async () => {
       current = { ...current, fields: [...SARJ_IDENTITY_SCHEMA_FIELDS] };
     }),
-    createSchema: vi.fn(async () => undefined),
+    createSchema: vi.fn(async () => {}),
     readSchema: vi.fn(async () => current),
   };
   return {

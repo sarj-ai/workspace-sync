@@ -1,5 +1,5 @@
-import type { SentryWorkspaceAuthorityPins } from "./sentry-workspace-authority-pins.ts";
 import { sentryWorkspaceAuthorityPinState } from "./sentry-workspace-authority-pins.ts";
+import type { SentryWorkspaceAuthorityPins } from "./sentry-workspace-authority-pins.ts";
 
 export type SentryWorkspaceParentConfig =
   | {

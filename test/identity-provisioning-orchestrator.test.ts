@@ -4,15 +4,15 @@ import {
   AuthorityIdentitySchema,
   ProviderAccountSchema,
 } from "../src/catalog/identity-authority.ts";
-import type {
-  IdentityProviderConnector,
-  IdentityProviderPlanningContext,
-} from "../src/identity-provisioning/contracts.ts";
 import {
   IdentityProvisioningExecutionPolicySchema,
   identityProvisioningSha256,
   ProviderLifecycleProtocolSchema,
   ProviderObservationSchema,
+} from "../src/identity-provisioning/contracts.ts";
+import type {
+  IdentityProviderConnector,
+  IdentityProviderPlanningContext,
 } from "../src/identity-provisioning/contracts.ts";
 import { DesiredIdentityStatePlanner } from "../src/identity-provisioning/desired-identity-state-planner.ts";
 import {

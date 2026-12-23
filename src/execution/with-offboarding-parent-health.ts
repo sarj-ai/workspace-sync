@@ -5,7 +5,7 @@ import type { WorkspaceRuntimeConfiguration as ValidatedEnv } from "./runtime-co
 const ParentHealthSchema = z.object({
   mutationSafetyClear: z.boolean(),
   scheduleHealthy: z.boolean(),
-  unresolvedMutations: z.number().int().nonnegative(),
+  unresolvedMutations: z.number().check(z.int()).nonnegative(),
 });
 type ProviderStatus = OffboardingStatus["providers"][number];
 type ParentOwnership = Pick<

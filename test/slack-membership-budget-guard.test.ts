@@ -68,7 +68,7 @@ describe("Slack membership identity budget", () => {
   );
 
   it("reserves only the same fresh immutable identity across multiple writes", async () => {
-    const reserve = vi.fn(async () => undefined);
+    const reserve = vi.fn(async () => {});
     const refreshAuthority = vi.fn(async () => authority());
     const guard = createSlackMembershipBudgetGuard({
       authority: authority(),
@@ -108,7 +108,7 @@ describe("Slack membership identity budget", () => {
   );
 
   it("rejects fresh identity reassignment and preserves legacy optional behavior", async () => {
-    const reserve = vi.fn(async () => undefined);
+    const reserve = vi.fn(async () => {});
     const fresh = authority();
     fresh.directoryUsers[0] = { id: "789", primaryEmail: "one@company.test" };
     const guard = createSlackMembershipBudgetGuard({

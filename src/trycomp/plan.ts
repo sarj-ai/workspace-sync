@@ -9,8 +9,8 @@ import {
   isVerifiedDeviceFreeTrycompRevocation,
 } from "./deactivation-safety.ts";
 import { isTrycompMembershipDeactivated } from "./is-trycomp-membership-deactivated.ts";
-import type { TrycompAction, TrycompMember, TrycompPlan } from "./model.ts";
 import { TrycompPlanSchema } from "./model.ts";
+import type { TrycompAction, TrycompMember, TrycompPlan } from "./model.ts";
 
 const REMOVABLE_TRYCOMP_ROLE = "employee";
 const ACTION_ORDER = { deactivate: 0, invite: 1, reactivate: 2 } as const;

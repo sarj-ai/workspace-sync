@@ -179,9 +179,9 @@ export const SlackProfilesBranchPlanSchema = z.discriminatedUnion("execution", [
 const DRIVE_ORG_CHART_BRANCH_BASE = {
   ...BRANCH_BASE,
   branchId: z.literal("drive-org-chart"),
-  bytes: z.number().int().nonnegative(),
-  people: z.number().int().nonnegative(),
-  photos: z.number().int().nonnegative(),
+  bytes: z.number().check(z.int()).nonnegative(),
+  people: z.number().check(z.int()).nonnegative(),
+  photos: z.number().check(z.int()).nonnegative(),
 } as const;
 const Sha256Schema = z.string().regex(/^[a-f0-9]{64}$/u);
 export const DriveOrgChartBranchPlanSchema = z.discriminatedUnion("execution", [
@@ -293,7 +293,7 @@ const SlackUserGroupPlanSchema = z
     memberAdditionUserIds: z.array(z.string().min(1)).optional(),
     memberRemovals: z.array(SlackUserGroupMemberReviewSchema).optional(),
     memberRemovalUserIds: z.array(z.string().min(1)).optional(),
-    removalCount: z.number().int().nonnegative().default(0),
+    removalCount: z.number().check(z.int()).nonnegative().default(0),
     requiredChannelIds: z.array(z.string().min(1)).optional(),
     slackUserGroupId: z.string().min(1).nullish(),
     status: SlackGroupStatusSchema,
@@ -422,7 +422,7 @@ export const SlackGroupsChannelsBranchPlanSchema = z
       selectedProvenanceChannelRemovals: z
         .array(SelectedProvenanceChannelRemovalSchema)
         .max(1),
-      selectedRemovalCount: z.number().int().nonnegative().max(1),
+      selectedRemovalCount: z.number().check(z.int()).nonnegative().max(1),
       selectedUserGroupHandles: z.array(z.string().min(1)).max(1),
       selectedUserGroups: z.array(SelectedSlackUserGroupReviewSchema).max(1),
       selectedIdentity: z
@@ -869,7 +869,7 @@ export const WorkspaceDirectoryPlanSchema = z
           branches.length,
         "optional workspace branches must be unique",
       ),
-    googleUsers: z.number().int().nonnegative(),
+    googleUsers: z.number().check(z.int()).nonnegative(),
     policyVersion: z.enum([
       "workspace-directory-v10",
       "workspace-directory-v11",

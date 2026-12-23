@@ -16,11 +16,11 @@ import {
 } from "./reviewed-sentry-workspace.ts";
 import { assertSentryWorkspaceAuthorityPins } from "./sentry-workspace-authority-pins.ts";
 import type { SentryWorkspaceParentConfig } from "./sentry-workspace-parent-config.ts";
+import { SentryParentEvidenceError } from "./sentry-workspace-service.ts";
 import type {
   SentryWorkspaceExecutionPort,
   SentryWorkspaceParentExecution,
 } from "./sentry-workspace-service.ts";
-import { SentryParentEvidenceError } from "./sentry-workspace-service.ts";
 
 export type SentryWorkspaceParentContext = Extract<
   ReviewedActionContext<SentryWorkspaceAction>,
