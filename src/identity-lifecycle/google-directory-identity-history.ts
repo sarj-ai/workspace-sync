@@ -162,7 +162,6 @@ export function assertRetainedGoogleGitHubOwnership(
   const identity = GoogleGithubIdentitySchema.safeParse(
     user.customSchemas?.SarjIdentity,
   );
-  if (!identity.success) return;
   const emails = new Set(
     [
       user.primaryEmail,
@@ -174,10 +173,11 @@ export function assertRetainedGoogleGitHubOwnership(
     activeUsers.some(
       (other) =>
         other.id !== user.id &&
-        (other.customSchemas?.SarjIdentity?.githubUserId ===
-          identity.data.githubUserId ||
-          other.customSchemas?.SarjIdentity?.githubLogin?.toLowerCase() ===
-            identity.data.githubLogin ||
+        ((identity.success &&
+          (other.customSchemas?.SarjIdentity?.githubUserId ===
+            identity.data.githubUserId ||
+            other.customSchemas?.SarjIdentity?.githubLogin?.toLowerCase() ===
+              identity.data.githubLogin)) ||
           [
             other.primaryEmail,
             ...(other.aliases ?? []),

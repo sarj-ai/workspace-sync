@@ -8,6 +8,7 @@ import {
   GitHubUserIdSchema,
 } from "../catalog/identity-authority.ts";
 import { runtimeFetch } from "../clients/runtime-fetch.ts";
+import type { GitHubIdentitySeedSnapshot } from "../github-access-audit/git-hub-access-audit-client.ts";
 import { fetchPort } from "../runtime/fetch-port.ts";
 import { providerWrite } from "../runtime/provider-write.ts";
 import { sha256 } from "../runtime/sha256.ts";
@@ -30,6 +31,10 @@ import {
   reserveIdentityWriteBudget,
 } from "./identity-budget-contracts.ts";
 import { protectedIdentityBlocker } from "./protected-identity-blocker.ts";
+import {
+  resolveUnrecordedGitHubIdentity,
+  type UnrecordedGitHubIdentity,
+} from "./resolve-unrecorded-git-hub-identity.ts";
 
 const GitHubOrganizationIdSchema = z
   .string()
@@ -72,6 +77,13 @@ const GitHubManagedDeprovisionConfigSchema = z.strictObject({
 });
 
 type ExecutablePlan = Exclude<DesiredProvisioningPlan, { kind: "blocked" }>;
+type ResidualAccess =
+  | { readonly detail: string; readonly kind: "unsupported" }
+  | { readonly kind: "none" | "outside-collaborator" };
+interface GitHubAccount {
+  readonly githubLogin: z.output<typeof GitHubLoginSchema>;
+  readonly githubUserId: z.output<typeof GitHubUserIdSchema>;
+}
 
 export interface GitHubManagedDeprovisionConfig {
   readonly fetchImpl?: typeof fetch;
@@ -82,13 +94,15 @@ export interface GitHubManagedDeprovisionConfig {
   readonly readGoogleAuthority: (
     googleUserId: string,
   ) => Promise<AuthorityIdentity | null>;
+  readonly readOrganizationIdentities: () => Promise<
+    Pick<
+      GitHubIdentitySeedSnapshot,
+      "errors" | "members" | "samlExternalIdentities"
+    >
+  >;
   readonly token: string;
 }
 
-/**
- * A deliberately deprovision-only connector. Google Directory supplies the
- * immutable person-to-GitHub mapping; GitHub supplies only fresh observed state.
- */
 export class GitHubManagedDeprovisionConnector implements ManagedIdentityProviderConnector {
   readonly protocol = providerLifecycleProtocol({
     authority: "google-workspace",
@@ -106,6 +120,7 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
   readonly #token: string;
   readonly #identityBudget: IdentityWriteBudget | undefined;
   readonly #readGoogleAuthority: GitHubManagedDeprovisionConfig["readGoogleAuthority"];
+  readonly #readOrganizationIdentities: GitHubManagedDeprovisionConfig["readOrganizationIdentities"];
 
   constructor(rawConfig: GitHubManagedDeprovisionConfig) {
     const config = GitHubManagedDeprovisionConfigSchema.parse({
@@ -120,10 +135,50 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
     this.#token = config.token;
     this.#identityBudget = rawConfig.identityBudget;
     this.#readGoogleAuthority = rawConfig.readGoogleAuthority;
+    this.#readOrganizationIdentities = rawConfig.readOrganizationIdentities;
   }
 
   async observe(subject: AuthorityIdentity): Promise<ProviderObservation> {
     await this.#assertOrganizationPin();
+    if (
+      subject.github.kind === "unlinked" &&
+      subject.lifecycle.kind !== "active"
+    ) {
+      const identity = await this.#unrecordedIdentity(subject);
+      if (identity.kind === "none")
+        return { kind: "absent", providerId: this.providerId };
+      if (identity.kind === "unattributed")
+        return {
+          detail: identity.detail,
+          kind: "unsupported",
+          providerId: this.providerId,
+        };
+      return this.#observeAccount(withGitHubIdentity(subject, identity));
+    }
+    return this.#observeAccount(subject);
+  }
+
+  async #unrecordedIdentity(
+    subject: AuthorityIdentity,
+  ): Promise<UnrecordedGitHubIdentity> {
+    const [identities, outsideCollaborators, invitations] = await Promise.all([
+      this.#readOrganizationIdentities(),
+      this.#outsideCollaborators(),
+      this.#invitations(),
+    ]);
+    if (identities.errors.length > 0)
+      throw new Error("github_identity_inventory_incomplete");
+    return resolveUnrecordedGitHubIdentity(subject, {
+      invitations,
+      members: identities.members,
+      outsideCollaborators,
+      samlExternalIdentities: identities.samlExternalIdentities,
+    });
+  }
+
+  async #observeAccount(
+    subject: AuthorityIdentity,
+  ): Promise<ProviderObservation> {
     if (subject.github.kind !== "verified") {
       return {
         detail: "Google authority has no verified immutable GitHub identity",
@@ -150,10 +205,17 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
     const membership = await this.#getMembership(expected.githubLogin);
     if (membership === null) {
       const residual = await this.#residualAccess(subject);
-      if (residual !== null) {
+      if (residual.kind === "unsupported") {
         return {
           kind: "unsupported",
-          detail: residual,
+          detail: residual.detail,
+          providerId: this.providerId,
+        };
+      }
+      if (residual.kind === "outside-collaborator") {
+        return {
+          account: expected,
+          kind: "present",
           providerId: this.providerId,
         };
       }
@@ -201,7 +263,14 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
     observation: ProviderObservation,
     context?: IdentityProviderPlanningContext,
   ): Promise<ProviderPlanningDecision> {
-    const decision = await this.#planner.plan(subject, observation, context);
+    const planned =
+      subject.github.kind === "unlinked" &&
+      subject.lifecycle.kind !== "active" &&
+      observation.kind === "present" &&
+      observation.account.providerId === "github"
+        ? withGitHubIdentity(subject, observation.account)
+        : subject;
+    const decision = await this.#planner.plan(planned, observation, context);
     if (decision.kind !== "provision") return decision;
     return blocked(
       subject,
@@ -309,6 +378,12 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
         this.#membershipUrl(login),
         "github_membership_delete",
       );
+      const collaborators = await this.#outsideCollaborators();
+      if (collaborators.some((actor) => sameAccount(actor, plan.target)))
+        await this.#delete(
+          `${this.#organizationUrl()}/outside_collaborators/${encodeURIComponent(login)}`,
+          "github_outside_collaborator_delete",
+        );
       const credentialIds = await this.#credentialIds(login);
       await Promise.all(
         credentialIds.map(async (id) =>
@@ -363,9 +438,9 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
       throw new GitHubUnsafeMutationError();
     // The provider and budget reads can race a Google reactivation or identity remapping.
     // Refresh the immutable Google subject at the last boundary before the write.
-    const authority = await this.#readGoogleAuthority(
-      plan.subject.googleUserId,
-    );
+    const current = await this.#readGoogleAuthority(plan.subject.googleUserId);
+    const authority =
+      current === null ? null : await this.#withCurrentIdentity(current);
     if (
       authority?.googleUserId !== plan.subject.googleUserId ||
       authority.primaryEmail !== plan.subject.primaryEmail ||
@@ -377,6 +452,20 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
     ) {
       throw new Error("github_deprovision_google_authority_changed");
     }
+  }
+
+  async #withCurrentIdentity(
+    authority: AuthorityIdentity,
+  ): Promise<AuthorityIdentity> {
+    if (
+      authority.github.kind !== "unlinked" ||
+      authority.lifecycle.kind === "active"
+    )
+      return authority;
+    const identity = await this.#unrecordedIdentity(authority);
+    return identity.kind === "account"
+      ? withGitHubIdentity(authority, identity)
+      : authority;
   }
 
   async #assertOrganizationPin(): Promise<void> {
@@ -437,26 +526,38 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
     return GitHubMembershipSchema.parse(await response.json());
   }
 
-  async #residualAccess(subject: AuthorityIdentity): Promise<null | string> {
+  async #outsideCollaborators() {
+    return this.#listResidualSurface(
+      `${this.#organizationUrl()}/outside_collaborators`,
+      GitHubUserSchema,
+    );
+  }
+
+  async #invitations() {
+    return this.#listResidualSurface(
+      `${this.#organizationUrl()}/invitations`,
+      GitHubInvitationSchema,
+    );
+  }
+
+  async #residualAccess(subject: AuthorityIdentity): Promise<ResidualAccess> {
     if (subject.github.kind !== "verified")
       throw new GitHubIdentityMismatchError();
     const identity = subject.github;
-    const base = `https://api.github.com/orgs/${encodeURIComponent(this.#organizationLogin)}`;
     const [collaborators, invitations] = await Promise.all([
-      this.#listResidualSurface(
-        `${base}/outside_collaborators`,
-        GitHubUserSchema,
-      ),
-      this.#listResidualSurface(`${base}/invitations`, GitHubInvitationSchema),
+      this.#outsideCollaborators(),
+      this.#invitations(),
     ]);
-    if (
-      collaborators.some(
-        ({ id, login }) =>
-          String(id) === identity.githubUserId ||
-          login === identity.githubLogin,
-      )
-    ) {
-      return "GitHub outside-collaborator access remains; organization membership removal cannot revoke this access.";
+    const collaborator = collaborators.find(
+      ({ id, login }) =>
+        String(id) === identity.githubUserId || login === identity.githubLogin,
+    );
+    if (collaborator !== undefined && !sameAccount(collaborator, identity)) {
+      return {
+        detail:
+          "A GitHub outside collaborator matches only part of the recorded identity",
+        kind: "unsupported",
+      };
     }
     const emails = new Set(
       [subject.primaryEmail, ...(subject.aliases ?? [])].map((email) =>
@@ -472,7 +573,11 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
           (email != null && emails.has(email.toLowerCase())),
       )
     ) {
-      return "A pending GitHub organization invitation remains; cancellation is required before offboarding is complete.";
+      return {
+        detail:
+          "A pending GitHub organization invitation remains; cancellation is required before offboarding is complete.",
+        kind: "unsupported",
+      };
     }
     if (
       invitations.some(
@@ -482,7 +587,9 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
     ) {
       throw new Error("github_invitation_identity_unresolved");
     }
-    return null;
+    return {
+      kind: collaborator === undefined ? "none" : "outside-collaborator",
+    };
   }
 
   async #listResidualSurface<T>(
@@ -527,12 +634,16 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
     };
   }
 
+  #organizationUrl(): string {
+    return `https://api.github.com/orgs/${encodeURIComponent(this.#organizationLogin)}`;
+  }
+
   #credentialAuthorizationsUrl(): string {
-    return `https://api.github.com/orgs/${encodeURIComponent(this.#organizationLogin)}/credential-authorizations`;
+    return `${this.#organizationUrl()}/credential-authorizations`;
   }
 
   #membershipUrl(login: z.output<typeof GitHubLoginSchema>): string {
-    return `https://api.github.com/orgs/${encodeURIComponent(this.#organizationLogin)}/memberships/${encodeURIComponent(login)}`;
+    return `${this.#organizationUrl()}/memberships/${encodeURIComponent(login)}`;
   }
 }
 
@@ -573,6 +684,32 @@ function blocked(
     kind: "blocked",
     subject,
   });
+}
+
+function sameAccount(
+  actor: z.output<typeof GitHubUserSchema>,
+  account: ExecutablePlan["target"] | GitHubAccount,
+): boolean {
+  return (
+    "githubUserId" in account &&
+    String(actor.id) === account.githubUserId &&
+    actor.login === account.githubLogin
+  );
+}
+
+function withGitHubIdentity(
+  subject: AuthorityIdentity,
+  { githubLogin, githubUserId }: GitHubAccount,
+): AuthorityIdentity {
+  return {
+    ...subject,
+    github: {
+      githubLogin,
+      githubUserId,
+      kind: "verified",
+      verifiedAt: subject.observedAt,
+    },
+  };
 }
 
 function planMatchesAuthority(
