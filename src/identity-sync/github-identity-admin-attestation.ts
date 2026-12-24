@@ -26,6 +26,8 @@ import {
   GoogleIdentityMaintenanceFenceError,
 } from "./google-identity-maintenance-fence-error.ts";
 
+const GoogleUserWireSchema = GoogleIdentityUserSnapshotSchema.strip();
+
 type ApplyResult = Promise<{
   applied: number;
   planHash: string;
@@ -530,7 +532,7 @@ export class GitHubIdentityAdminAttestationService implements IGitHubIdentityAdm
   ): Promise<null | z.output<typeof GoogleIdentityUserSnapshotSchema>> {
     const snapshot = await this.#google.readUserById(googleUserId);
     if (snapshot === null) return null;
-    const user = GoogleIdentityUserSnapshotSchema.strip().parse(snapshot);
+    const user = GoogleUserWireSchema.parse(snapshot);
     if (user.id !== googleUserId) {
       throw new Error("Google Directory returned the wrong immutable user ID");
     }
@@ -590,9 +592,7 @@ async function verifyPlan(
 }
 
 function parseDirectoryUsers(users: readonly unknown[]) {
-  const parsed = users.map((user) =>
-    GoogleIdentityUserSnapshotSchema.strip().parse(user),
-  );
+  const parsed = users.map((user) => GoogleUserWireSchema.parse(user));
   const issues = [
     ...duplicateValues(
       parsed.map(({ id }) => id),

@@ -60,6 +60,10 @@ const AttioDeprovisionDetailsSchema = z.strictObject({
   schemaVersion: z.literal(ATTIO_DEPROVISION_POLICY_VERSION),
   workspaceId: z.uuid(),
 });
+const AttioDeprovisionDetailsJsonSchema =
+  AttioDeprovisionDetailsSchema.transform((details) =>
+    JsonValueSchema.parse(details),
+  );
 
 type GoogleAuthoritySnapshot = z.output<
   typeof GitHubDeprovisionGoogleAuthoritySnapshotSchema
@@ -86,9 +90,7 @@ export function createAttioDeprovisionOperation(
   };
   return defineOperation({
     buildPlan: (input) => buildPlan(input, ports, rawConfiguration),
-    detailsSchema: AttioDeprovisionDetailsSchema.transform((details) =>
-      JsonValueSchema.parse(details),
-    ),
+    detailsSchema: AttioDeprovisionDetailsJsonSchema,
     inputSchema: AttioDeprovisionInputSchema,
     metadata: {
       destructive: true,

@@ -101,6 +101,10 @@ const GitHubDeprovisionDetailsSchema = z.strictObject({
   providerPlanHash: z.string().regex(/^[a-f0-9]{64}$/u),
   schemaVersion: z.literal(POLICY_VERSION),
 });
+const GitHubDeprovisionDetailsJsonSchema =
+  GitHubDeprovisionDetailsSchema.transform((details) =>
+    JsonValueSchema.parse(details),
+  );
 
 export type GitHubDeprovisionGoogleAuthoritySnapshot =
   GitHubDeprovisionGoogleAuthoritySnapshotInput;
@@ -126,9 +130,7 @@ export function createGitHubDeprovisionOperation(
 
   return defineOperation({
     buildPlan: (input) => buildDeprovisionPlan(input, ports, rawConfiguration),
-    detailsSchema: GitHubDeprovisionDetailsSchema.transform((details) =>
-      JsonValueSchema.parse(details),
-    ),
+    detailsSchema: GitHubDeprovisionDetailsJsonSchema,
     inputSchema: GitHubDeprovisionInputSchema,
     metadata: {
       destructive: true,

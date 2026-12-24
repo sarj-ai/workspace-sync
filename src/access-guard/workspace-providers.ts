@@ -17,6 +17,8 @@ import type {
   GitHubAccessAuditProvider,
 } from "./provider.ts";
 
+const DownstreamAccountListSchema = DownstreamAccountSchema.array();
+
 const ATTIO_MEMBERS_API = "https://api.attio.com/v2/workspace_members";
 const ATTIO_SELF_API = "https://api.attio.com/v2/self";
 const ATTIO_REQUIRED_SCOPE = "user_management:read";
@@ -284,7 +286,7 @@ export class PagerDutyAccessProvider implements EmailAccessAuditProvider {
           id: user.id,
         })),
       );
-      if (!parsed.more) return DownstreamAccountSchema.array().parse(accounts);
+      if (!parsed.more) return DownstreamAccountListSchema.parse(accounts);
       const nextOffset = parsed.offset + parsed.limit;
       if (nextOffset <= offset) throw new Error("pagerduty_users_invalid_page");
       offset = nextOffset;

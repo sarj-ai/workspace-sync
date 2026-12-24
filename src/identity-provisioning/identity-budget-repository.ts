@@ -10,6 +10,11 @@ import type {
   IdentityBudgetServiceId,
 } from "./identity-budget-contracts.ts";
 
+const IdentityBudgetKeySchema = IdentityBudgetReserveInputSchema.pick({
+  parentExecutionKey: true,
+  serviceId: true,
+});
+
 interface BudgetKey {
   readonly parentExecutionKey: IdentityBudgetParentKey;
   readonly serviceId: IdentityBudgetServiceId;
@@ -93,10 +98,7 @@ export class IdentityBudgetRepository
   }
 
   async read(input: BudgetKey): Promise<IdentityBudgetReservation | null> {
-    const key = IdentityBudgetReserveInputSchema.pick({
-      parentExecutionKey: true,
-      serviceId: true,
-    }).parse(input);
+    const key = IdentityBudgetKeySchema.parse(input);
     const row = await this.#db
       .withSession("first-primary")
       .prepare(key.serviceId === "posthog" ? POSTHOG_READ : READ)
