@@ -240,6 +240,23 @@ describe("SlackApiTransport read rate limits", () => {
     expect(fixture.sleep).toHaveBeenCalledWith(17_000);
   });
 
+  it("outlasts several rate limits in a row while time remains", async () => {
+    let calls = 0;
+    const fetchImpl = vi.fn<typeof fetch>(async () => {
+      calls++;
+      return calls <= 5
+        ? json({ error: "ratelimited", ok: false }, 429, { "retry-after": "5" })
+        : json({ ok: true });
+    });
+    const fixture = transport(fetchImpl);
+
+    await expect(
+      fixture.client.call("conversations.list", {}, "run-1"),
+    ).resolves.toMatchObject({ body: { ok: true } });
+    expect(fetchImpl).toHaveBeenCalledTimes(6);
+    expect(fixture.sleep).toHaveBeenCalledTimes(5);
+  });
+
   it("does not retry when the provider delay would consume the read deadline", async () => {
     const fetchImpl = vi.fn<typeof fetch>(async () =>
       json({ error: "ratelimited", ok: false }, 429, { "retry-after": "61" }),

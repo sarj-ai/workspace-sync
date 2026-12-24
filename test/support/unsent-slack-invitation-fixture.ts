@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 
 import { IDENTITY_BUDGET_TRIGGER_DEFINITIONS } from "../../src/execution/identity-budget-trigger-definitions.ts";
-import { UNSENT_SLACK_INVITATION_SQL } from "../../src/execution/unsent-slack-invitation-sql.ts";
+import { REPLANNABLE_SLACK_INVITATION_SQL } from "../../src/execution/replannable-slack-invitation-sql.ts";
 
 const TICK = "a".repeat(64);
 const SCHEDULED_AT = 1000;
@@ -36,7 +36,9 @@ export function unsentInvitationSnapshot() {
             {
               branchId: "slack-groups-channels",
               execution: "managed",
-              selectedChannelAdditions: [{ channelId: "CONE" }],
+              selectedChannelAdditions: [
+                { channelId: "CONE", isPrivate: true },
+              ] as { channelId: string; isPrivate?: boolean }[],
               selectedChannelRename: null as null | { channelId: string },
               selectedUserGroups: [] as { handle: string }[],
               selectedProvenanceChannelRemovals: [] as { channelId: string }[],
@@ -53,7 +55,7 @@ export type UnsentInvitationSnapshot = ReturnType<
 
 const MATCH_SQL = [
   "SELECT",
-  UNSENT_SLACK_INVITATION_SQL,
+  REPLANNABLE_SLACK_INVITATION_SQL,
   "AS matched FROM workspace_directory_schedule_tick",
 ].join(" ");
 const DROP_GUARD_SQL = {

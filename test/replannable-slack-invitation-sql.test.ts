@@ -18,6 +18,14 @@ function database(): UnsentInvitationDatabase {
   return new UnsentInvitationDatabase(unsentInvitationSnapshot());
 }
 
+function publicInvitations(): UnsentInvitationSnapshot {
+  const value = unsentInvitationSnapshot();
+  selectedSlackBranch(value).selectedChannelAdditions = [
+    { channelId: "CONE", isPrivate: false },
+  ];
+  return value;
+}
+
 describe("unsent scheduled Slack invitations", () => {
   it("clears a finished refusal that never reserved a Slack write", () => {
     const db = database();
@@ -55,6 +63,27 @@ describe("unsent scheduled Slack invitations", () => {
     db.dropGuard(name);
     expect(db.matches()).toBe(false);
   });
+
+  it("clears a finished run that only invited people to public channels", () => {
+    const value = publicInvitations();
+    const db = new UnsentInvitationDatabase(value);
+    db.reserve("slack");
+    expect(db.matches()).toBe(true);
+  });
+
+  it.each([true, undefined])(
+    "stays blocked when one sent invitation has isPrivate %s",
+    (isPrivate) => {
+      const value = publicInvitations();
+      selectedSlackBranch(value).selectedChannelAdditions?.push({
+        channelId: "CTWO",
+        ...(isPrivate !== undefined && { isPrivate }),
+      });
+      const db = new UnsentInvitationDatabase(value);
+      db.reserve("slack");
+      expect(db.matches()).toBe(false);
+    },
+  );
 
   it.each<[string, (value: UnsentInvitationSnapshot) => void]>([
     ["a running tick", (value) => void (value.phase = "launched")],
@@ -101,8 +130,9 @@ describe("unsent scheduled Slack invitations", () => {
         void selectedSlackBranch(value).selectedChannelAdditions?.splice(0),
     ],
   ])("stays blocked for %s", (_name, mutate) => {
-    const value = unsentInvitationSnapshot();
-    mutate(value);
-    expect(new UnsentInvitationDatabase(value).matches()).toBe(false);
+    for (const value of [unsentInvitationSnapshot(), publicInvitations()]) {
+      mutate(value);
+      expect(new UnsentInvitationDatabase(value).matches()).toBe(false);
+    }
   });
 });

@@ -911,7 +911,7 @@ export class OrgChannelSlackClient implements IOrgChannelSlackClient {
       if (cursor) seenCursors.add(cursor);
       const params: Record<string, string> = {
         "exclude_archived": "false",
-        limit: "200",
+        limit: "999",
         types: "public_channel,private_channel",
       };
       if (cursor) params.cursor = cursor;
