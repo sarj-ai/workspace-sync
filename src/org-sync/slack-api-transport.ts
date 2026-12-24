@@ -13,6 +13,7 @@ import type { SlackMember } from "./model.ts";
 import { waitForSlackRateLimit } from "./slack-rate-limit.ts";
 
 const SLACK_API = "https://slack.com/api";
+const MAX_SLACK_READ_ATTEMPTS = 6;
 const MAX_SLACK_PAGES = 20;
 const MAX_SLACK_RESPONSE_BYTES = 8 * 1024 * 1024;
 const SLACK_RESPONSE_TIMEOUT_MS = 15_000;
@@ -245,7 +246,7 @@ export class SlackApiTransport implements SlackApiCaller {
         deadlineAt,
         fetchImpl: this.#fetchImpl,
         label: `slack.${method}`,
-        maxAttempts: post ? 1 : 3,
+        maxAttempts: post ? 1 : MAX_SLACK_READ_ATTEMPTS,
         random: this.#random,
         respectRetryAfter: true,
         runId,

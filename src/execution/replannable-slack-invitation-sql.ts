@@ -12,7 +12,11 @@ const BUDGET_GUARDS_INTACT_SQL = Object.entries(
   )
   .join("\n  AND ");
 
-export const UNSENT_SLACK_INVITATION_SQL = `COALESCE((
+const ONLY_PUBLIC_INVITATIONS_SQL = `NOT EXISTS (
+    SELECT 1 FROM json_each(snapshot_json, '${SLACK_BRANCH}.selectedChannelAdditions') AS addition
+    WHERE json_type(addition.value, '$.isPrivate') IS NOT 'false')`;
+
+export const REPLANNABLE_SLACK_INVITATION_SQL = `COALESCE((
   EXISTS (SELECT 1 FROM json_each(snapshot_json, '$.branchAttempts') AS unsent
     WHERE json_extract(unsent.value, '$.branchId') = 'slack-groups-channels'
       AND json_extract(unsent.value, '$.state') = 'attempted')
@@ -34,8 +38,9 @@ export const UNSENT_SLACK_INVITATION_SQL = `COALESCE((
   AND json_type(snapshot_json, '${SLACK_BRANCH}.selectedChannelRename') = 'null'
   AND json_array_length(snapshot_json, '${SLACK_BRANCH}.selectedUserGroups') = 0
   AND json_array_length(snapshot_json, '${SLACK_BRANCH}.selectedProvenanceChannelRemovals') = 0
-  AND NOT EXISTS (SELECT 1 FROM identity_reconciliation_budget_reservation AS reservation
-    WHERE reservation.service_id = 'slack'
-      AND reservation.parent_execution_key = 'identity-budget:v1:scheduled:organization-sync:' || scheduled_at_ms)
-  AND ${BUDGET_GUARDS_INTACT_SQL}
+  AND (${ONLY_PUBLIC_INVITATIONS_SQL}
+    OR (NOT EXISTS (SELECT 1 FROM identity_reconciliation_budget_reservation AS reservation
+      WHERE reservation.service_id = 'slack'
+        AND reservation.parent_execution_key = 'identity-budget:v1:scheduled:organization-sync:' || scheduled_at_ms)
+    AND ${BUDGET_GUARDS_INTACT_SQL}))
 ), 0)`;
