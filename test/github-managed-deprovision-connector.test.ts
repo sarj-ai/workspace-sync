@@ -15,6 +15,7 @@ import { ProviderApplyReceiptSchema } from "../src/identity-provisioning/contrac
 import { DesiredIdentityStatePlanner } from "../src/identity-provisioning/desired-identity-state-planner.ts";
 import {
   GitHubIdentityMismatchError,
+  type GitHubManagedDeprovisionConfig,
   GitHubManagedDeprovisionConnector,
   GitHubOrganizationPinMismatchError,
   GitHubReadbackMismatchError,
@@ -248,6 +249,11 @@ function connector(
   readGoogleAuthority = async (): Promise<AuthorityIdentity | null> =>
     subject("suspended"),
   residualFetch: typeof fetch = async () => json([]),
+  readOrganizationIdentities: GitHubManagedDeprovisionConfig["readOrganizationIdentities"] = async () => ({
+    errors: [],
+    members: [],
+    samlExternalIdentities: [],
+  }),
 ): GitHubManagedDeprovisionConnector {
   return new GitHubManagedDeprovisionConnector({
     fetchImpl: async (input, init) => {
@@ -263,6 +269,7 @@ function connector(
     organizationLogin: ORGANIZATION_LOGIN,
     planner: new DesiredIdentityStatePlanner(),
     readGoogleAuthority,
+    readOrganizationIdentities,
     token: "dedicated-write-token",
   });
 }
@@ -273,7 +280,7 @@ function requestUrl(input: RequestInfo | URL): string {
 
 describe("GitHub managed deprovision connector", () => {
   it.each([
-    "outside-collaborator",
+    "partly-matching-collaborator",
     "invitation-login",
     "invitation-email",
   ] as const)(
@@ -289,8 +296,8 @@ describe("GitHub managed deprovision connector", () => {
         const outside = requestUrl(input).includes("/outside_collaborators?");
         if (outside)
           return json(
-            kind === "outside-collaborator"
-              ? [{ id: Number(GITHUB_USER_ID), login: GITHUB_LOGIN }]
+            kind === "partly-matching-collaborator"
+              ? [{ id: 999, login: GITHUB_LOGIN }]
               : [],
           );
         if (kind === "invitation-login")
@@ -346,7 +353,7 @@ describe("GitHub managed deprovision connector", () => {
       connector(fetchImpl, undefined, undefined, residualFetch).observe(
         subject("suspended"),
       ),
-    ).resolves.toMatchObject({ kind: "unsupported" });
+    ).resolves.toMatchObject({ kind: "present" });
     expect(
       residualFetch.mock.calls.some(([input]) =>
         requestUrl(input).endsWith("page=2"),
@@ -388,7 +395,7 @@ describe("GitHub managed deprovision connector", () => {
     ).rejects.toBeInstanceOf(GitHubReadbackMismatchError);
     expect(
       fetchImpl.mock.calls.filter(([, init]) => init?.method === "DELETE"),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
   });
 
   it.each([
@@ -757,5 +764,217 @@ describe("GitHub managed deprovision connector", () => {
     expect(
       fetchImpl.mock.calls.every(([, init]) => init?.method !== "DELETE"),
     ).toBe(true);
+  });
+});
+
+describe("leftover GitHub access of inactive people", () => {
+  const COLLABORATOR = "octocat-company";
+  const unlinked = (
+    lifecycle: "active" | "archived" | "deleted" | "suspended" = "suspended",
+  ): AuthorityIdentity => ({
+    ...subject(lifecycle),
+    github: { kind: "unlinked" },
+  });
+
+  function organizationFixture(options: {
+    readonly collaborators?: { id: number; login: string }[];
+    readonly errors?: boolean;
+    readonly invitations?: { email: string; id: number }[];
+    readonly keepCollaborator?: boolean;
+    readonly member?: string;
+    readonly nameId?: string;
+  }) {
+    let collaborators = options.collaborators ?? [];
+    let member = options.member;
+    const deletes: string[] = [];
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const url = requestUrl(input);
+      const login = url.split("/").at(-1) ?? "";
+      if (init?.method === "DELETE") {
+        deletes.push(url.split("/").slice(-2).join("/"));
+        if (url.includes("/memberships/")) member = undefined;
+        else if (options.keepCollaborator !== true)
+          collaborators = collaborators.filter(
+            (actor) => actor.login !== login,
+          );
+        return new Response(null, { status: 204 });
+      }
+      if (url.endsWith("/orgs/example")) return organization();
+      if (url.includes("/users/"))
+        return json({ id: Number(GITHUB_USER_ID), login });
+      return member === login
+        ? json({
+            role: "member",
+            state: "active",
+            user: { id: Number(GITHUB_USER_ID), login },
+          })
+        : new Response(null, { status: 404 });
+    };
+    const residualFetch: typeof fetch = async (input) => {
+      const url = requestUrl(input);
+      if (url.includes("/outside_collaborators?")) return json(collaborators);
+      return json(
+        url.includes("/invitations?") ? (options.invitations ?? []) : [],
+      );
+    };
+    const authority = vi.fn(async (): Promise<AuthorityIdentity | null> =>
+      unlinked(),
+    );
+    const managed = connector(
+      fetchImpl,
+      undefined,
+      authority,
+      residualFetch,
+      async () => ({
+        errors: options.errors
+          ? [
+              {
+                capability: "saml_external_identities",
+                code: "http_403",
+                message: "http_403",
+              },
+            ]
+          : [],
+        members:
+          member === undefined
+            ? []
+            : [
+                {
+                  id: Number(GITHUB_USER_ID),
+                  login: member,
+                  role: "member",
+                  type: "User",
+                },
+              ],
+        samlExternalIdentities:
+          options.nameId === undefined || options.member === undefined
+            ? []
+            : [
+                {
+                  databaseId: Number(GITHUB_USER_ID),
+                  guid: "guid",
+                  login: options.member,
+                  nameId: options.nameId,
+                },
+              ],
+      }),
+    );
+    return { authority, deletes, managed };
+  }
+
+  async function removalPlan(managed: GitHubManagedDeprovisionConnector) {
+    const observation = await managed.observe(unlinked());
+    expect(observation).toMatchObject({ kind: "present" });
+    const plan = await managed.plan(unlinked(), observation);
+    if (plan.kind !== "deprovision") throw new Error("expected_deprovision");
+    return plan;
+  }
+
+  it("removes an outside collaborator named after the person's mailbox and company", async () => {
+    const { deletes, managed } = organizationFixture({
+      collaborators: [
+        { id: Number(GITHUB_USER_ID), login: COLLABORATOR },
+        { id: 7, login: "someone-company" },
+      ],
+    });
+    const plan = await removalPlan(managed);
+    const receipt = await managed.apply(plan, dispatchReceipt());
+    expect(deletes).toEqual([
+      `memberships/${COLLABORATOR}`,
+      `outside_collaborators/${COLLABORATOR}`,
+    ]);
+    await expect(managed.verify(plan, receipt)).resolves.toMatchObject({
+      kind: "verified",
+    });
+    await expect(managed.observe(unlinked())).resolves.toMatchObject({
+      kind: "absent",
+    });
+  });
+
+  it("removes a member who signs in to GitHub with the person's work email", async () => {
+    const { deletes, managed } = organizationFixture({
+      member: "personal-login",
+      nameId: "OCTOCAT@company.test",
+    });
+    await managed.apply(await removalPlan(managed), dispatchReceipt());
+    expect(deletes).toEqual(["memberships/personal-login"]);
+  });
+
+  it("removes outside access of a recorded identity and requires it to be gone", async () => {
+    const collaborators = [{ id: Number(GITHUB_USER_ID), login: GITHUB_LOGIN }];
+    const removed = organizationFixture({ collaborators });
+    removed.authority.mockResolvedValue(subject("suspended"));
+    await removed.managed.apply(deprovisionPlan(), dispatchReceipt());
+    expect(removed.deletes).toContain(`outside_collaborators/${GITHUB_LOGIN}`);
+
+    const kept = organizationFixture({ collaborators, keepCollaborator: true });
+    kept.authority.mockResolvedValue(subject("suspended"));
+    await expect(
+      kept.managed.apply(deprovisionPlan(), dispatchReceipt()),
+    ).rejects.toBeInstanceOf(GitHubReadbackMismatchError);
+  });
+
+  it("does not remove access when the person was reactivated after planning", async () => {
+    const { authority, deletes, managed } = organizationFixture({
+      collaborators: [{ id: Number(GITHUB_USER_ID), login: COLLABORATOR }],
+    });
+    const plan = await removalPlan(managed);
+    authority.mockResolvedValue(unlinked("active"));
+    await expect(managed.apply(plan, dispatchReceipt())).rejects.toThrow(
+      "github_deprovision_google_authority_changed",
+    );
+    expect(deletes).toEqual([]);
+  });
+
+  it.each([
+    [
+      "a similarly named collaborator",
+      { collaborators: [{ id: 7, login: "octocat-dev" }] },
+    ],
+    ["a member without a sign-in link", { member: "mystery" }],
+    [
+      "a pending invitation",
+      { invitations: [{ email: "octocat@company.test", id: 9 }] },
+    ],
+  ])(
+    "keeps %s blocked for review without removing anything",
+    async (_label, options) => {
+      const { deletes, managed } = organizationFixture(options);
+      const observation = await managed.observe(unlinked());
+      expect(observation).toMatchObject({ kind: "unsupported" });
+      await expect(
+        managed.plan(unlinked(), observation),
+      ).resolves.toMatchObject({
+        kind: "blocked",
+      });
+      expect(deletes).toEqual([]);
+    },
+  );
+
+  it("settles a person who has no GitHub access at all", async () => {
+    const { managed } = organizationFixture({
+      collaborators: [{ id: 7, login: "someone-company" }],
+      member: "colleague",
+      nameId: "colleague@company.test",
+    });
+    const observation = await managed.observe(unlinked("deleted"));
+    await expect(
+      managed.plan(unlinked("deleted"), observation),
+    ).resolves.toMatchObject({ kind: "satisfied" });
+  });
+
+  it("never treats an incomplete inventory as absence", async () => {
+    await expect(
+      organizationFixture({ errors: true }).managed.observe(unlinked()),
+    ).rejects.toThrow("github_identity_inventory_incomplete");
+  });
+
+  it("leaves active people without a recorded identity alone", async () => {
+    const { managed } = organizationFixture({
+      collaborators: [{ id: Number(GITHUB_USER_ID), login: COLLABORATOR }],
+    });
+    await expect(managed.observe(unlinked("active"))).resolves.toMatchObject({
+      kind: "unsupported",
+    });
   });
 });

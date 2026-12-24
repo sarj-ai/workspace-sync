@@ -17,8 +17,10 @@ import {
   IdentityProvisioningExecutionPolicySchema,
 } from "./contracts.ts";
 import { protectedIdentityBlocker } from "./protected-identity-blocker.ts";
+import { SUPERSEDED_BY_EXPIRED_DELETION_SQL } from "./superseded-by-expired-deletion-sql.ts";
 import { VERIFIED_LIFECYCLE_COHORT_SQL } from "./verified-lifecycle-cohort-sql.ts";
 
+const DELETED_AUTHORITY_WINDOW_MS = 20 * 24 * 60 * 60 * 1000;
 const EpochMillisecondsSchema = z
   .number()
   .int()
@@ -630,8 +632,22 @@ export class D1IdentityProvisioningRepository
   ): Promise<number> {
     const claim = LifecycleClaimSchema.parse(rawClaim);
     const observedAtMs = EpochMillisecondsSchema.parse(rawObservedAtMs);
-    if (claim.authorityState !== "deleted" || claim.kind !== "delete") return 0;
-    const deletedAuthorityWindowMs = 20 * 24 * 60 * 60 * 1_000;
+    if (claim.authorityState !== "deleted") {
+      const superseded = await this.#db
+        .withSession("first-primary")
+        .prepare(SUPERSEDED_BY_EXPIRED_DELETION_SQL)
+        .bind(
+          claim.eventKey,
+          claim.googleUserId,
+          claim.ownerId,
+          claim.generation,
+          observedAtMs,
+          DELETED_AUTHORITY_WINDOW_MS,
+        )
+        .run();
+      return superseded.meta.changes;
+    }
+    if (claim.kind !== "delete") return 0;
     const result = await this.#db
       .withSession("first-primary")
       .prepare(
@@ -671,7 +687,7 @@ export class D1IdentityProvisioningRepository
         claim.generation,
         observedAtMs,
         claim.payloadHash,
-        deletedAuthorityWindowMs,
+        DELETED_AUTHORITY_WINDOW_MS,
       )
       .run();
     return result.meta.changes;

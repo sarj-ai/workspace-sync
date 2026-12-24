@@ -7,6 +7,7 @@ import {
 } from "../catalog/identity-authority.ts";
 import { runtimeFetch } from "../clients/runtime-fetch.ts";
 import { getWorkspaceSyncPolicy } from "../configuration.ts";
+import { GitHubAccessAuditClient } from "../github-access-audit/git-hub-access-audit-client.ts";
 import { GoogleDirectoryAuthorityReader } from "../identity-lifecycle/google-directory-authority-reader.ts";
 import {
   assertRetainedGoogleGitHubOwnership,
@@ -152,10 +153,7 @@ export function createIdentityProvisioningOrchestrator(
           );
           const user =
             observed === null ? null : await history.restoreDeleted(observed);
-          if (
-            user?.deletionTime !== undefined &&
-            user.customSchemas?.SarjIdentity !== undefined
-          ) {
+          if (user?.deletionTime !== undefined) {
             const active = await directory.listAllUsers(crypto.randomUUID());
             if (
               active.length <
@@ -178,6 +176,11 @@ export function createIdentityProvisioningOrchestrator(
             ? null
             : projectGoogleDirectoryAuthority(user, new Date().toISOString());
         },
+        readOrganizationIdentities: async () =>
+          new GitHubAccessAuditClient({
+            organization,
+            token,
+          }).captureIdentitySeed(Date.now() + 30_000),
         organizationId: env.githubIdentityDeprovisionOrganizationId,
         organizationLogin: organization,
         planner: new DesiredIdentityStatePlanner(),
