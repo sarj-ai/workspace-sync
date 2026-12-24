@@ -1059,18 +1059,18 @@
     "standards:repository": "node scripts/release.ts repository-standards"
   },
   "dependencies": {
-    "@cloudflare/workers-types": "5.20261108.1",
+    "@cloudflare/workers-types": "5.20261208.1",
     "d3-hierarchy": "3.1.3",
     "dequal": "2.0.3",
-    "jose": "6.2.16",
+    "jose": "6.3.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/d3-hierarchy": "3.1.7",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.12",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vitest": "5.1.0",
-    "@sarj/eslint-plugin": "19.210.0",
+    "vitest": "5.1.2",
+    "@sarj/eslint-plugin": "19.235.0",
     "eslint-plugin-zod": "5.5.0",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
@@ -1079,7 +1079,7 @@
     "parse5": "8.1.1",
     "syncpack": "15.5.0",
     "tsrs": "7.1.0",
-    "wrangler": "4.158.0",
+    "wrangler": "4.173.0",
     "stylelint": "18.2.0",
     "oxlint-tsgolint": "7.1.2000"
   },

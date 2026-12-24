@@ -28,6 +28,7 @@ export const LinearProfileActionSchema = z.strictObject({
   linearUserId: z.string().min(1),
   type: z.literal("repair-default-full-name"),
 });
+const LinearProfileActionListSchema = LinearProfileActionSchema.array();
 export type LinearProfileAction = z.output<typeof LinearProfileActionSchema>;
 
 export const AuditedLinearProfilePlanSchema = z.strictObject({
@@ -115,7 +116,7 @@ export function planLinearProfileSync(
   }
   if (actions.length > MAX_ACTIONS) throw new LinearProfileBoundError("action");
   return {
-    actions: LinearProfileActionSchema.array().parse(
+    actions: LinearProfileActionListSchema.parse(
       actions.toSorted((left, right) => left.email.localeCompare(right.email)),
     ),
     authorityUsers,

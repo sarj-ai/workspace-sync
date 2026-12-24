@@ -1043,7 +1043,6 @@ const RULES = {
   "@sarj/no-layout-copy-in-loading": "error",
   "@sarj/no-logical-or-fallback": "warn",
   "@sarj/no-long-comment": "error",
-  "@sarj/no-motion-reduced-motion-only": "error",
   "@sarj/no-nested-next-dynamic": "error",
   "@sarj/no-mutating-container-transform": "error",
   "@sarj/no-mutating-input-with-result": "warn",
@@ -1051,7 +1050,7 @@ const RULES = {
   "@sarj/no-nullable-dependency-fallback": "error",
   "@sarj/no-numeric-search-param-coercion": "warn",
   "@sarj/no-offset-pagination": "error",
-  "@sarj/no-overlapping-state-reset-timer": "warn",
+  "@sarj/no-overlapping-state-reset-timer": "error",
   "@sarj/no-open-record-fixed-key-read": "error",
   "@sarj/no-open-record-in-domain-model": "error",
   "@sarj/no-open-status-comparison": "error",
@@ -1195,6 +1194,7 @@ const RULES = {
   "@sarj/no-boolean-state-soup": "error",
   "@sarj/no-manual-async-state-triplet": "error",
   "@sarj/no-state-update-before-transition-await": "error",
+  "@sarj/no-unguarded-async-transition": "warn",
   "@sarj/no-unreleased-object-url-state": "error",
   "@sarj/no-mirroring-query-data-in-state": "error",
   "@sarj/no-raw-history-search-manipulation": "warn",
@@ -1238,7 +1238,7 @@ const RULES = {
 
   // Added with the switch to Oxlint (packages/typescript/scripts/oxlint/stage2-rule-additions.json).
   "@tanstack/query/exhaustive-deps": "error",
-  "@tanstack/query/prefer-query-options": "warn",
+  "@tanstack/query/prefer-query-options": "error",
   "@tanstack/query/stable-query-client": "error",
   "@tanstack/query/no-rest-destructuring": "error",
   "@tanstack/query/no-unstable-deps": "error",

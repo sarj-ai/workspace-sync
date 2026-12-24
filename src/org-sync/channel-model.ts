@@ -929,9 +929,8 @@ function resolveAdditionalChannels(
     const channel = findChannel(
       context.channelsByName,
       policy,
-      true,
+      { isPrivate: true, required: true },
       context.errors,
-      true,
     );
     return channel ? [channel] : [];
   });
@@ -971,17 +970,15 @@ function resolveManagedChannels(
       team.legacyPrivateChannel,
       ...(team.additionalLegacyPrivateChannels ?? []),
     ],
-    true,
+    { isPrivate: true, required },
     context.errors,
-    required,
   );
   const asks = findCanonicalOrLegacyChannel(
     context.channelsByName,
     team.asksChannel,
     team.legacyAsksChannels ?? [],
-    null,
+    { isPrivate: null, required },
     context.errors,
-    required,
   );
   return {
     asksChannel: asks.channel,
@@ -1401,13 +1398,17 @@ function isExplicitlyInactiveGoogleUser(user: GoogleDirectoryUser): boolean {
   );
 }
 
+interface ChannelExpectation {
+  isPrivate: boolean | null;
+  required: boolean;
+}
+
 function findCanonicalOrLegacyChannel(
   channelsByName: ReadonlyMap<string, SlackChannelSnapshot[]>,
   canonicalPolicy: { name: string },
   legacyPolicies: readonly { name: string }[],
-  expectedPrivate: boolean | null,
+  expected: ChannelExpectation,
   errors: string[],
-  required: boolean,
 ): {
   channel: null | SlackChannelSnapshot;
   rename: ChannelRenameChange | null;
@@ -1428,19 +1429,13 @@ function findCanonicalOrLegacyChannel(
   }
   if (canonical.length === 1) {
     return {
-      channel: findChannel(
-        channelsByName,
-        canonicalPolicy,
-        expectedPrivate,
-        errors,
-        required,
-      ),
+      channel: findChannel(channelsByName, canonicalPolicy, expected, errors),
       rename: null,
     };
   }
   const legacyChannel = legacy[0];
   if (!legacyChannel) {
-    if (required) {
+    if (expected.required) {
       errors.push(
         `Managed Slack channel #${canonicalPolicy.name} is missing or not visible to the token`,
       );
@@ -1450,9 +1445,8 @@ function findCanonicalOrLegacyChannel(
   const channel = findChannel(
     channelsByName,
     { name: legacyChannel.name },
-    expectedPrivate,
+    expected,
     errors,
-    required,
   );
   if (!channel) return { channel: null, rename: null };
   return {
@@ -1835,13 +1829,12 @@ function canonicalGoogleIdentity(
 function findChannel(
   channelsByName: ReadonlyMap<string, SlackChannelSnapshot[]>,
   policy: { name: string },
-  expectedPrivate: boolean | null,
+  expected: ChannelExpectation,
   errors: string[],
-  required: boolean,
 ): null | SlackChannelSnapshot {
   const matches = channelsByName.get(policy.name) ?? [];
   if (matches.length === 0) {
-    if (required) {
+    if (expected.required) {
       errors.push(
         `Managed Slack channel #${policy.name} is missing or not visible to the token`,
       );
@@ -1854,15 +1847,15 @@ function findChannel(
   }
   const channel = matches[0];
   if (!channel) return null;
-  if (expectedPrivate !== null && channel.isPrivate !== expectedPrivate) {
-    if (required)
+  if (expected.isPrivate !== null && channel.isPrivate !== expected.isPrivate) {
+    if (expected.required)
       errors.push(
         `Slack channel #${policy.name} privacy does not match policy`,
       );
     return null;
   }
   if (channel.isArchived) {
-    if (required)
+    if (expected.required)
       errors.push(`Managed Slack channel #${policy.name} is archived`);
     return null;
   }

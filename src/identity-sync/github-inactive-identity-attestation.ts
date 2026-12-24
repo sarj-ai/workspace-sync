@@ -21,6 +21,10 @@ import {
 } from "./github-identity-admin-attestation.ts";
 import type { GoogleIdentityMaintenanceFence } from "./google-identity-maintenance-fence-error.ts";
 
+const GoogleUserWireListSchema = z.array(
+  GoogleIdentityUserSnapshotSchema.strip(),
+);
+
 const LifecycleSchema = z.strictObject({
   suspended: z.boolean(),
   archived: z.boolean(),
@@ -215,9 +219,9 @@ export class InactiveGitHubIdentityAttestationService implements IInactiveGitHub
     const schema = await this.#ports.schema.plan();
     if (schema.kind !== "unchanged") throw conflict();
     this.#fresh(deadline);
-    const inventory = z
-      .array(GoogleIdentityUserSnapshotSchema.strip())
-      .parse(await this.#ports.google.listIdentityUsers(deadline));
+    const inventory = GoogleUserWireListSchema.parse(
+      await this.#ports.google.listIdentityUsers(deadline),
+    );
     if (
       inventory.filter((user) => user.deletionTime === undefined).length <
         orgSyncSettings().minimumGoogleParticipants ||

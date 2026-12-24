@@ -14,6 +14,7 @@ const EntrySchema = z.strictObject({
   changeKey: z.string().min(1).max(200),
   timestamp: TimestampSchema,
 });
+const EntryTimestampSchema = EntrySchema.pick({ timestamp: true });
 const PageSchema = z.strictObject({
   timestamps: z.array(TimestampSchema).max(200),
   entries: z.array(EntrySchema).max(200),
@@ -147,9 +148,7 @@ export class D1WorkspaceLedgerHistoryIndex implements WorkspaceLedgerHistoryInde
       .all();
     if (rows.results.length > 1) throw new Error(DUPLICATE_KEY);
     const row = rows.results[0];
-    return row === undefined
-      ? null
-      : EntrySchema.pick({ timestamp: true }).parse(row).timestamp;
+    return row === undefined ? null : EntryTimestampSchema.parse(row).timestamp;
   }
 
   async record(

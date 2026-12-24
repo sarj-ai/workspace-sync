@@ -24,6 +24,8 @@ import {
 } from "./workspace-directory-announced-changes.ts";
 import type { IWorkspaceScheduleHealthRepository } from "./workspace-schedule-health-repository.ts";
 
+const StoredAttemptPinsSchema = WorkspaceBranchAttemptPinsSchema.strip();
+
 type NameBranchId = ReviewedNameAction["branchId"];
 interface LedgerEntry {
   change: WorkspaceDirectoryAnnouncedChange;
@@ -156,10 +158,7 @@ export function createWorkspaceNameParentContext(input: {
             [{ branchId: reviewed.branchId, ...original }],
           ) ||
           attempt?.state !== "attempted" ||
-          !equal(
-            WorkspaceBranchAttemptPinsSchema.strip().parse(attempt),
-            expectedPins,
-          )
+          !equal(StoredAttemptPinsSchema.parse(attempt), expectedPins)
         )
           throw new Error("workspace_name_original_attempt_required");
         await verifyOriginalReceipt();

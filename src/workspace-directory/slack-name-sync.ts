@@ -36,6 +36,7 @@ export const SlackNameActionSchema = z.strictObject({
   slackUserId: z.string().min(1),
   type: z.literal("repair-default-name"),
 });
+const SlackNameActionListSchema = SlackNameActionSchema.array();
 export type SlackNameAction = z.output<typeof SlackNameActionSchema>;
 
 export const AuditedSlackNamePlanSchema = z.strictObject({
@@ -125,7 +126,7 @@ export function planSlackNameSync(
   const actions = planSlackNameActions(actor, snapshot.members, googleByEmail);
   if (actions.length > MAX_ACTIONS) throw new SlackNameBoundError("action");
   return {
-    actions: SlackNameActionSchema.array().parse(
+    actions: SlackNameActionListSchema.parse(
       actions.toSorted((left, right) => left.email.localeCompare(right.email)),
     ),
     actorUserId: snapshot.actorUserId,

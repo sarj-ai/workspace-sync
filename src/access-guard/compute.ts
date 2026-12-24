@@ -25,6 +25,10 @@ import {
   ProviderSnapshotSchema,
 } from "./model.ts";
 
+const ProviderSnapshotListSchema = ProviderSnapshotSchema.array();
+
+const GoogleAccessUserListSchema = GoogleAccessUserSchema.array();
+
 const DiagnosticCodeSchema = z.string();
 
 type PrimaryOrganizationResult =
@@ -42,8 +46,8 @@ export function computeAccessGuardPlan(
   },
 ): AccessGuardPlan {
   const config = AccessGuardConfigSchema.parse(input.config);
-  const googleUsers = GoogleAccessUserSchema.array().parse(input.googleUsers);
-  const providerSnapshots = ProviderSnapshotSchema.array().parse(
+  const googleUsers = GoogleAccessUserListSchema.parse(input.googleUsers);
+  const providerSnapshots = ProviderSnapshotListSchema.parse(
     input.providerSnapshots,
   );
   const diagnostics: AccessDiagnostic[] = [];

@@ -38,6 +38,7 @@ export const SentryWorkspaceActionSchema = z.discriminatedUnion("type", [
     type: z.literal("reinvite-expired"),
   }),
 ]);
+const SentryWorkspaceActionListSchema = SentryWorkspaceActionSchema.array();
 export type SentryWorkspaceAction = z.output<
   typeof SentryWorkspaceActionSchema
 >;
@@ -93,7 +94,7 @@ export function planSentryWorkspaceSync(
   if (actions.length > MAX_ACTIONS)
     throw new SentryWorkspacePlanBoundError("action");
   return {
-    actions: SentryWorkspaceActionSchema.array().parse(actions),
+    actions: SentryWorkspaceActionListSchema.parse(actions),
     activeGoogleMembers,
   };
 }

@@ -15,6 +15,8 @@ import {
   type SourceFingerprint,
 } from "./schemas.ts";
 
+const NullableJsonValueSchema = JsonValueSchema.nullable();
+
 export interface OperationContext {
   actor: OperationActor;
   environment: string;
@@ -256,7 +258,7 @@ export function defineOperation<
       applyChange(parseTypedChange(change), context),
     metadata: { ...metadata, supportsApply: true },
     async readManagedSlice(change, context) {
-      return JsonValueSchema.nullable().parse(
+      return NullableJsonValueSchema.parse(
         await readManagedSlice(parseTypedChange(change), context),
       );
     },

@@ -25,6 +25,11 @@ import {
   GitHubDeprovisionAuthoritySchema,
 } from "./github-deprovision-authority-contract.ts";
 
+const DirectCollaboratorSchema = CollaboratorSchema.omit({
+  customRoleName: true,
+  unresolvedDirectRole: true,
+});
+
 const GITHUB_API = "https://api.github.com";
 const GITHUB_USER_AGENT = "workspace-sync-github-access-audit";
 const DEFAULT_MAX_PAGES = 20;
@@ -389,10 +394,7 @@ export class GitHubAccessAuditClient implements GitHubAccessAuditReader {
   ) {
     const actors = await this.#paginate(
       `/repos/${this.#org()}/${encodeURIComponent(repository.name)}/collaborators?affiliation=direct`,
-      CollaboratorSchema.omit({
-        customRoleName: true,
-        unresolvedDirectRole: true,
-      }),
+      DirectCollaboratorSchema,
     );
     return resolveDirectRepositoryGrants(
       repository,

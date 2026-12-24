@@ -32,6 +32,8 @@ import { workspaceBranchSourceIdentity } from "./workspace-branch-source-identit
 import { workspaceDirectoryAnnouncedChanges } from "./workspace-directory-announced-changes.ts";
 import type { IWorkspaceScheduleHealthRepository } from "./workspace-schedule-health-repository.ts";
 
+const StoredAttemptPinsSchema = WorkspaceBranchAttemptPinsSchema.strip();
+
 type BranchResult = WorkspaceDirectoryWorkflowResult["branches"][number];
 interface Input {
   branchId: WorkspaceDirectoryBranchId;
@@ -106,7 +108,7 @@ export async function executeScheduledWorkspaceBranch(
     (item) => item.branchId === branchId,
   );
   if (existing !== undefined) {
-    const storedPins = WorkspaceBranchAttemptPinsSchema.strip().parse(existing);
+    const storedPins = StoredAttemptPinsSchema.parse(existing);
     if (
       (await sha256Hex(JsonValueSchema.parse(storedPins))) !==
       (await sha256Hex(JsonValueSchema.parse(pins)))
@@ -258,7 +260,7 @@ export async function recoverVerifiedScheduledWorkspaceBranch(
   );
   if (existing?.state !== "verified")
     throw new Error("workspace_branch_verified_attempt_required");
-  const storedPins = WorkspaceBranchAttemptPinsSchema.strip().parse(existing);
+  const storedPins = StoredAttemptPinsSchema.parse(existing);
   if (
     (await sha256Hex(JsonValueSchema.parse(storedPins))) !==
     (await sha256Hex(JsonValueSchema.parse(pins)))

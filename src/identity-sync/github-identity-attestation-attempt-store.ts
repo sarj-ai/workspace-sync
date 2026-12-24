@@ -17,6 +17,8 @@ import {
   D1ResourceLeaseRepository,
 } from "./resource-lease.ts";
 
+const GoogleUserWireSchema = GoogleIdentityUserSnapshotSchema.strip();
+
 const JsonTextSchema = z.string();
 const DigestSchema = z.string().regex(/^[a-f0-9]{64}$/u);
 const AttemptSchema = z.strictObject({
@@ -224,7 +226,7 @@ export function observeIdentityAttempt(
   attempt: IdentityAttestationAttempt,
   wire: unknown,
 ): z.output<typeof ObservationSchema> {
-  const current = GoogleIdentityUserSnapshotSchema.strip().parse(wire);
+  const current = GoogleUserWireSchema.parse(wire);
   const expected = attempt.snapshot.plan.entries[0];
   if (
     current.id !== expected?.googlePlan.user.id ||

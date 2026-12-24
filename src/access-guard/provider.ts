@@ -21,6 +21,8 @@ import {
   ProviderSnapshotSchema,
 } from "./model.ts";
 
+const DownstreamAccountListSchema = DownstreamAccountSchema.array();
+
 const DiagnosticCodeSchema = z.string();
 
 export interface EmailAccessAuditProvider {
@@ -79,7 +81,7 @@ export async function captureProviderSnapshot(
         provider: name,
       });
     }
-    const accounts = DownstreamAccountSchema.array().parse(
+    const accounts = DownstreamAccountListSchema.parse(
       await provider.listAccounts(runId),
     );
     return ProviderSnapshotSchema.parse({ accounts, ok: true, provider: name });

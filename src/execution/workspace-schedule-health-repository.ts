@@ -70,6 +70,8 @@ import type {
   WorkspaceStatement,
 } from "./workspace-database.ts";
 import { workspaceDirectoryAnnouncedChanges } from "./workspace-directory-announced-changes.ts";
+
+const StoredAttemptPinsSchema = WorkspaceBranchAttemptPinsSchema.strip();
 function stable(value: WorkspaceScheduleExecutionReceipts) {
   return {
     branchReceipts: value.branchReceipts
@@ -899,7 +901,7 @@ export class WorkspaceScheduleHealthRepository<
     );
     if (
       attempt === undefined ||
-      !dequal(WorkspaceBranchAttemptPinsSchema.strip().parse(attempt), pins) ||
+      !dequal(StoredAttemptPinsSchema.parse(attempt), pins) ||
       !dequal(attempt.githubDispatchClaim, proof.claim)
     )
       throw conflict();
@@ -1198,8 +1200,10 @@ function sameAttemptPins(
   left: WorkspaceBranchAttempt,
   right: WorkspaceBranchAttemptVerification,
 ): boolean {
-  const pins = WorkspaceBranchAttemptPinsSchema.strip();
-  return dequal(pins.parse(left), pins.parse(right));
+  return dequal(
+    StoredAttemptPinsSchema.parse(left),
+    StoredAttemptPinsSchema.parse(right),
+  );
 }
 
 function assertExactManifest(

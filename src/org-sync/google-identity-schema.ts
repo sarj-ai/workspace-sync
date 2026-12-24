@@ -424,6 +424,7 @@ export const GoogleIdentityUserSnapshotSchema = z.strictObject({
   primaryEmail: z.email(),
   suspended: z.boolean().optional().default(false),
 });
+const GoogleUserWireSchema = GoogleIdentityUserSnapshotSchema.strip();
 
 export type GoogleGithubIdentity = z.output<typeof GoogleGithubIdentitySchema>;
 export type GoogleIdentityUserSnapshot = z.output<
@@ -596,10 +597,7 @@ export class GoogleGithubIdentityService implements IGoogleGithubIdentityService
     const wire = await this.#gateway.readUserById(userId);
     return this.planFromSnapshot({
       desired: input.desired,
-      user:
-        wire === null
-          ? null
-          : GoogleIdentityUserSnapshotSchema.strip().parse(wire),
+      user: wire === null ? null : GoogleUserWireSchema.parse(wire),
       userId,
     });
   }
@@ -694,7 +692,7 @@ export class GoogleGithubIdentityService implements IGoogleGithubIdentityService
   #activeUser(wire: unknown, expectedId: string): GoogleIdentityUserSnapshot {
     if (wire === null)
       throw new Error("Google identity user disappeared after PLAN");
-    const user = GoogleIdentityUserSnapshotSchema.strip().parse(wire);
+    const user = GoogleUserWireSchema.parse(wire);
     if (user.id !== expectedId)
       throw new Error(
         "Google Directory returned a different immutable user ID",
