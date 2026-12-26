@@ -1781,7 +1781,6 @@ export async function exactChannelRemovalsConverged(
       )
     )
       return false;
-    // eslint-disable-next-line no-await-in-loop -- every exact reviewed edge needs provider readback.
     const members = await reader.readChannelMemberIds(selected.channelId);
     if (members.includes(selected.slackUserId)) return false;
   }

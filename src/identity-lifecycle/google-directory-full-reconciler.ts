@@ -133,7 +133,7 @@ export class GoogleDirectoryFullReconciler implements GoogleDirectoryFullReconci
     }
     for (const user of users) {
       try {
-        // eslint-disable-next-line no-await-in-loop -- Each inactive person gets a separately bounded recovery; failures must not starve later subjects.
+        // eslint-disable-next-line @sarj/no-independent-await-in-loop -- Each inactive person gets a separately bounded recovery; failures must not starve later subjects.
         await this.#refresh.reconcileUser(
           user,
           `google-directory:full:${String(scheduledAtMs)}:${user.id}`,

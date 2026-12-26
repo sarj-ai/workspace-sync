@@ -390,7 +390,6 @@ export class SentryWorkspaceClient
         offset,
         offset + MEMBER_DETAIL_CONCURRENCY,
       );
-      // eslint-disable-next-line no-await-in-loop -- fixed-size batches bound provider concurrency.
       const details = await Promise.all(
         batch.map((member) => this.#memberDetail(member, budget)),
       );
@@ -752,7 +751,7 @@ export class SentryWorkspaceClient
 function nextPage(link: null | string, initialUrl: string): null | string {
   if (link === null || link.trim() === "") return null;
   for (const segment of link.split(",")) {
-    const match = /^\s*<([^>]+)>;\s*(.*)$/u.exec(segment);
+    const match = /^\s*<([^>]+)>;(.*)$/u.exec(segment);
     if (match?.[1] === undefined || match[2] === undefined) continue;
     if (/\brel="next"/u.test(match[2]) && /\bresults="true"/u.test(match[2])) {
       const next = new URL(match[1]);

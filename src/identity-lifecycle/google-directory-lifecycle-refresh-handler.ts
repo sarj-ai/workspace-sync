@@ -174,7 +174,6 @@ export class GoogleDirectoryLifecycleRefreshHandler implements GoogleDirectoryLi
       index < MAX_RECOVERY_EVENTS && this.#clock() < deadlineAt;
       index += 1
     ) {
-      // eslint-disable-next-line no-await-in-loop -- Each atomic claim advances the durable cursor.
       const result = await this.#store.claimNextLifecycleEvent(
         crypto.randomUUID(),
         this.#clock(),
@@ -183,16 +182,13 @@ export class GoogleDirectoryLifecycleRefreshHandler implements GoogleDirectoryLi
       if (result.kind !== "acquired") break;
       const claim = result.claim;
       try {
-        // eslint-disable-next-line no-await-in-loop -- Recovery observes current authority instead of replaying a stale suspended snapshot.
         const user = await new GoogleDirectoryAuthorityReader(
           this.#client,
         ).getUserById(claim.googleUserId, crypto.randomUUID(), deadlineAt);
         if (user === null) {
-          // eslint-disable-next-line no-await-in-loop -- Hold only the exact expired deletion cohort after fresh authoritative absence.
           await this.#holdMissingAuthority(claim);
           continue;
         }
-        // eslint-disable-next-line no-await-in-loop -- Keep provider concurrency bounded to one subject.
         await this.#reconcileClaim(
           user,
           new Date(this.#clock()).toISOString(),
@@ -209,7 +205,7 @@ export class GoogleDirectoryLifecycleRefreshHandler implements GoogleDirectoryLi
     }
     for (const claim of failedClaims) {
       try {
-        // eslint-disable-next-line no-await-in-loop -- Release each exact fenced claim after the bounded pass.
+        // eslint-disable-next-line @sarj/no-independent-await-in-loop -- Release each exact fenced claim after the bounded pass.
         await this.#store.retryLifecycleEvent(
           claim,
           "lifecycle_recovery_incomplete",

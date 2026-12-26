@@ -373,7 +373,6 @@ export class GoogleGroupMembershipWriter
       recordOwnerPageToken(groupId, pageToken, seenPageTokens);
       const query = new URLSearchParams({ maxResults: "200", roles: "OWNER" });
       if (pageToken) query.set("pageToken", pageToken);
-      // eslint-disable-next-line no-await-in-loop -- The next owner page token comes from the current response.
       const parsed = await this.#readOwnerPage(
         groupId,
         query,
@@ -558,7 +557,6 @@ export class GoogleGroupsClient implements IGoogleGroupsClient {
         maxResults: "200",
       });
       if (pageToken) query.set("pageToken", pageToken);
-      // eslint-disable-next-line no-await-in-loop -- Each groups.list page token is returned by the preceding response.
       const response = await this.#requestDirectory(
         `${DIRECTORY_GROUPS_ENDPOINT}?${query.toString()}`,
         token,
@@ -566,7 +564,6 @@ export class GoogleGroupsClient implements IGoogleGroupsClient {
         runId,
         deadlineAt,
       );
-      // eslint-disable-next-line no-await-in-loop -- The current response body must be parsed before its next-page token is available.
       const parsed = GroupsPageSchema.parse(await response.json());
       groups.push(...parsed.groups.filter((group) => group !== null));
       pageToken = parsed.nextPageToken ?? "";
@@ -601,7 +598,6 @@ export class GoogleGroupsClient implements IGoogleGroupsClient {
     const queuedGroupKeys = new Set(groupKeys.map(normalizeEmail));
     const seenGroupIds = new Set<string>();
     for (const groupKey of pendingGroupKeys) {
-      // eslint-disable-next-line no-await-in-loop -- Each configured group must resolve before duplicate immutable IDs can be rejected.
       const groupIdentity = await this.#resolveConfiguredGroup(
         groupKey,
         token,
@@ -616,7 +612,6 @@ export class GoogleGroupsClient implements IGoogleGroupsClient {
         );
       }
       seenGroupIds.add(groupIdentity.id);
-      // eslint-disable-next-line no-await-in-loop -- Nested group keys are discovered from the current membership response.
       const members = await this.#listMembers(
         groupIdentity.id,
         token,
@@ -755,7 +750,6 @@ export class GoogleGroupsClient implements IGoogleGroupsClient {
       if (pageToken) seenPageTokens.add(pageToken);
       const query = new URLSearchParams({ maxResults: "200" });
       if (pageToken) query.set("pageToken", pageToken);
-      // eslint-disable-next-line no-await-in-loop -- Each members.list page token is returned by the preceding response.
       const response = await this.#requestDirectory(
         `${DIRECTORY_GROUPS_ENDPOINT}/${encodeURIComponent(groupId)}/members?${query.toString()}`,
         token,
@@ -763,7 +757,6 @@ export class GoogleGroupsClient implements IGoogleGroupsClient {
         correlationId,
         deadlineAt,
       );
-      // eslint-disable-next-line no-await-in-loop -- The current response body must be parsed before its next-page token is available.
       const parsed = GoogleGroupMembersPageSchema.parse(await response.json());
       members.push(...parsed.members);
       pageToken = parsed.nextPageToken ?? "";
@@ -859,7 +852,6 @@ async function readGroupBatches<Input, Output>(
 ): Promise<Output[]> {
   const values: Output[] = [];
   for (let index = 0; index < inputs.length; index += GROUP_READ_CONCURRENCY) {
-    // eslint-disable-next-line no-await-in-loop -- Drain the entire bounded batch before another batch or a failure can escape.
     const results = await Promise.allSettled(
       inputs.slice(index, index + GROUP_READ_CONCURRENCY).map(read),
     );

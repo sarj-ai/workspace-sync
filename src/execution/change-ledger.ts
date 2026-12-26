@@ -702,7 +702,6 @@ export class WorkspaceDirectoryChangeLedger implements IWorkspaceDirectoryChange
       });
       if (cursor) query.set("cursor", cursor);
       const pageResult = HistorySchema.parse(
-        // eslint-disable-next-line no-await-in-loop -- Slack cursor pages are provider-ordered and bounded.
         await this.#get(`conversations.history?${query.toString()}`),
       );
       indexLedgerMessages(messagesByChangeKey, pageResult.messages, botId);
@@ -804,7 +803,6 @@ export class WorkspaceDirectoryChangeLedger implements IWorkspaceDirectoryChange
   async #request(path: string, init: RequestInit): Promise<unknown> {
     const deadlineAt = Date.now() + SLACK_RATE_LIMIT_RETRY_BUDGET_MS;
     for (let attempt = 1; attempt <= MAX_SLACK_RATE_LIMIT_ATTEMPTS; attempt++) {
-      // eslint-disable-next-line no-await-in-loop -- Slack's Retry-After must elapse before retrying a rejected request.
       const response = await (this.#options.fetchImpl ?? runtimeFetch)(
         `${SLACK_API}/${path}`,
         {
@@ -813,9 +811,7 @@ export class WorkspaceDirectoryChangeLedger implements IWorkspaceDirectoryChange
         },
       );
       if (response.status === 429 && attempt < MAX_SLACK_RATE_LIMIT_ATTEMPTS) {
-        // eslint-disable-next-line no-await-in-loop -- The rejected response body must be released before retrying.
         await response.body?.cancel();
-        // eslint-disable-next-line no-await-in-loop -- A 429 is a definitive rejection and is safe to retry after Slack's delay.
         await waitForSlackRateLimit({
           deadlineAt,
           label: "Workspace Directory Slack ledger",
@@ -825,13 +821,11 @@ export class WorkspaceDirectoryChangeLedger implements IWorkspaceDirectoryChange
         continue;
       }
       if (!response.ok) {
-        // eslint-disable-next-line no-await-in-loop -- Every rejected response body is released before failing closed.
         await response.body?.cancel();
         throw new Error(
           `workspace_directory_ledger_slack_http_${String(response.status)}`,
         );
       }
-      // eslint-disable-next-line no-await-in-loop -- Only the accepted response from the current attempt is decoded.
       const body: unknown = await response.json();
       const slackError = SlackErrorSchema.safeParse(body);
       if (slackError.success)
@@ -1160,7 +1154,7 @@ function classifiedObjectValueMismatch(
 }
 
 const SLACK_MAILTO_LINK_PATTERN = /<mailto:([^<>|]+)\|([^<>]+)>/gu;
-const EMAIL_ADDRESS_PATTERN = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/u;
+const EMAIL_ADDRESS_PATTERN = /^[^\s@<>]+@[^\s@<>][^\s@<>.]*\.[^\s@<>]+$/u;
 
 function canonicalSlackText(text: string): string {
   return text.replaceAll(
