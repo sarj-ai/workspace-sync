@@ -319,7 +319,6 @@ export class AttioDeprovisionAuthorityCapture implements AttioDeprovisionAuthori
         count: String(SCIM_PAGE_SIZE),
         startIndex: String(startIndex),
       });
-      // eslint-disable-next-line no-await-in-loop -- SCIM pagination is ordered and each page defines the next index.
       const raw = await this.#requestJson(
         `${ATTIO_SCIM_USERS_PATH}?${query.toString()}`,
         "scim-users",

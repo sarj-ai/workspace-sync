@@ -258,26 +258,20 @@ export class TrycompPeopleSyncService implements ITrycompPeopleSyncService {
         }
         // The D1 generation fence is checked before every provider interaction so an expired
         // or superseded worker cannot continue mutating Trycomp.
-        // eslint-disable-next-line no-await-in-loop -- Provider writes are deliberately serialized.
         await assertWriteAuthority();
-        // eslint-disable-next-line no-await-in-loop -- Writes and readbacks are serialized to bound provider load and stop at the first ambiguous result.
         await safetyReader.assertClosed();
         // Re-read both authorities immediately before each provider write. A contractor-group,
         // Google lifecycle, alias, or Trycomp target change invalidates the individual action.
-        // eslint-disable-next-line no-await-in-loop -- Every mutation requires fresh independent authority.
         const actionAuthority = await refreshAuthority();
-        // eslint-disable-next-line no-await-in-loop -- Exact provider state is part of the per-action authority fence.
         const actionMembers = await this.#client.listMembers(
           freshOperationKeys[actionIndex] ?? "",
         );
-        // eslint-disable-next-line no-await-in-loop -- The authority-bound action must be recomputed immediately before mutation.
         await this.#assertFreshActionAuthority(
           action,
           actionAuthority,
           actionMembers,
           reviewed,
         );
-        // eslint-disable-next-line no-await-in-loop -- Each provider write and exact readback must finish before the next action can begin.
         await this.#applyAndVerify(
           action,
           actionIndex,

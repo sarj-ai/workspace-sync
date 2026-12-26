@@ -145,7 +145,6 @@ export class SlackAccessClient
     const seen = new Set<string>();
     for (let page = 0; page < MAX_HISTORY_PAGES; page++) {
       assertFreshCursor(cursor, seen, "slack_users_repeated_cursor");
-      // eslint-disable-next-line no-await-in-loop -- Slack pagination is cursor-ordered and bounded.
       const parsed = await this.#listMembersPage(cursor);
       for (const member of parsed.members) {
         const account = accountFromMember(member);
@@ -263,7 +262,6 @@ export class SlackAccessClient
       });
       if (cursor) query.set("cursor", cursor);
       const history = HistorySchema.parse(
-        // eslint-disable-next-line no-await-in-loop -- Slack pagination is cursor-ordered and bounded.
         await this.#get(
           `conversations.history?${query.toString()}`,
           this.#botToken,
@@ -385,7 +383,6 @@ export class SlackAccessClient
       });
       if (cursor) query.set("cursor", cursor);
       const replies = HistorySchema.parse(
-        // eslint-disable-next-line no-await-in-loop -- Slack pagination is cursor-ordered and bounded.
         await this.#get(
           `conversations.replies?${query.toString()}`,
           this.#botToken,

@@ -325,7 +325,7 @@ export async function runWorkspaceDirectoryWorkflow(input: {
             authorizedActionIds,
             branch.branchId,
           );
-          // eslint-disable-next-line no-await-in-loop -- All announcements must be durably verified before any provider branch can begin.
+          // eslint-disable-next-line @sarj/no-independent-await-in-loop -- All announcements must be durably verified before any provider branch can begin.
           const handles = await step.do(
             `workspace-directory:announce:${branch.branchId}`,
             STEP_CONFIG,

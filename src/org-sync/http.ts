@@ -71,12 +71,10 @@ export async function fetchWithRetry(
       throw new Error(`${options.label} request cancelled`);
     let response: Response;
     try {
-      // eslint-disable-next-line no-await-in-loop -- Each retry decision depends on the preceding network attempt.
       response = await fetchAttempt(fetchImpl, url, init, options);
     } catch (error) {
       if (init.signal?.aborted)
         throw new Error(`${options.label} request cancelled`);
-      // eslint-disable-next-line no-await-in-loop -- Network backoff must finish before the next retry attempt.
       const retry = await continueAfterNetworkFailure(
         error,
         attempt,
@@ -90,7 +88,6 @@ export async function fetchWithRetry(
     }
     if (!transientStatus(response.status) || attempt === maxAttempts)
       return response;
-    // eslint-disable-next-line no-await-in-loop -- Retry-After and response-body cleanup must finish before the next request.
     await waitForHttpRetry(response, attempt, options, random, sleep);
   }
   throw new Error(`${options.label} network failure`);

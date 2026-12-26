@@ -41,7 +41,6 @@ export async function readAshbyOffboardingAccounts(
   for (let pageNumber = 0; pageNumber < MAX_PAGES; pageNumber += 1) {
     if (cursors.has(cursor)) throw new Error("ashby_offboarding_cursor_cycle");
     cursors.add(cursor);
-    // eslint-disable-next-line no-await-in-loop -- Pagination requires the previous page's cursor.
     const response = await fetchPage(fetchImpl, {
       body: JSON.stringify({ cursor, includeDeactivated: true, limit: 100 }),
       headers: {
@@ -53,11 +52,9 @@ export async function readAshbyOffboardingAccounts(
       signal: AbortSignal.any([deadline, AbortSignal.timeout(15_000)]),
     });
     if (!response.ok) {
-      // eslint-disable-next-line no-await-in-loop -- Cancel this failed response before rejecting the inventory.
       await response.body?.cancel();
       throw new Error(httpFailureCode(response.status));
     }
-    // eslint-disable-next-line no-await-in-loop -- A page must validate before consuming its continuation.
     const body = await boundedJson(response, deadline);
     const page = parsePage(body);
     users.push(...page.results);

@@ -77,7 +77,6 @@ export async function captureSentryDeprovisionPlan(
     throw conflict();
   assertActorAnchor(inventory, providerAuthority.actor.id);
   for (const candidate of candidates.slice(0, MAX_DETAIL_READS)) {
-    // eslint-disable-next-line no-await-in-loop -- Bound exact detail reads and select one deterministic safe removal.
     const snapshot = await ports.sentry.snapshot([candidate.email]);
     const matches = snapshot.organizationMembers.filter(
       (entry) =>
@@ -96,7 +95,6 @@ export async function captureSentryDeprovisionPlan(
       email: candidate.email,
       memberId: candidate.memberId,
     };
-    // eslint-disable-next-line no-await-in-loop -- Hash only the first eligible bounded removal.
     const planHash = await removalPlanHash(
       action,
       candidate.googleUserId,

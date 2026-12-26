@@ -81,7 +81,7 @@ async function checkDistribution() {
   );
   check("Tenant email separation", () => {
     for (const [file, content] of hygieneFiles)
-      assert.doesNotMatch(content, /[A-Za-z0-9._%+-]+@sarj\.ai/iu, file);
+      assert.doesNotMatch(content, /[a-z0-9._%+-]+@sarj\.ai/iu, file);
   });
   check("Immutable tenant identifier separation", () => {
     for (const [file, content] of textualSources)
@@ -137,7 +137,7 @@ async function checkDistribution() {
     const license = await read("LICENSES/Nunito-OFL-1.1.txt");
     const copyright = license.split("\n")[0] ?? "";
     assert.ok(copyright.startsWith("Copyright"));
-    assert.match(copyright, /^[\x20-\x7E]+$/u);
+    assert.match(copyright, /^[\u0020-\u007E]+$/u);
     // Font name records store this ASCII notice as UTF-16BE.
     const encodedCopyright = Array.from(
       copyright,
@@ -339,9 +339,8 @@ async function smoke(): Promise<void> {
     for (const target of Object.values(manifest.exports)) {
       // eslint-disable-next-line @sarj/no-runtime-typeof -- Package export maps admit both path strings and descriptor objects.
       if (typeof target === "string") continue;
-      // eslint-disable-next-line no-await-in-loop -- Verify each archive entry and module without overlapping module initialization.
+      // eslint-disable-next-line @sarj/no-independent-await-in-loop -- Verify each archive entry and module without overlapping module initialization.
       await readFile(new URL(target.types, packagedRoot));
-      // eslint-disable-next-line no-await-in-loop -- Imports remain sequential so fail-closed initialization is observable.
       await import(new URL(target.import, packagedRoot).href);
     }
     assert.throws(
@@ -475,7 +474,7 @@ switch (process.argv[2] ?? "") {
         "--python",
         "3.14",
         "--from",
-        "repo-standards==8.6.0",
+        "repo-standards==8.31.0",
         "repo-standards",
         "check",
         ".",
