@@ -104,7 +104,7 @@ minimumReleaseAgeExclude:
   - "@oxlint-tsgolint/linux-arm64@7.1.2000"
   - "@oxlint-tsgolint/win32-arm64@7.1.2000"
   - "@oxlint-tsgolint/darwin-arm64@7.1.2000"
-  - "@sarj/eslint-plugin@19.265.0"
+  - "@sarj/eslint-plugin@19.286.0"
 # Exact tested Standards peers; registry integrity is reviewed before resolution.
 trustPolicyExclude:
   - "@typescript/typescript6@6.0.2"
