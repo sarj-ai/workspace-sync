@@ -341,7 +341,7 @@ async function assertOriginalAnnouncements(
   if (ledger.recover === undefined)
     throw new Error("workspace_branch_announcement_verifier_missing");
   for (const original of originals) {
-    // eslint-disable-next-line no-await-in-loop -- Every exact original receipt gates the single provider batch.
+    // eslint-disable-next-line @sarj/no-independent-await-in-loop -- Every exact original receipt gates the single provider batch.
     const recovered = await ledger.recover({
       changeKey: `${params.planHash}:${original.change.changeKey}`,
       text: `${original.change.text} · plan ${params.planHash.slice(0, 12)}`,

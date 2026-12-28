@@ -793,7 +793,6 @@ export class GoogleDirectoryClient
       offset += PHOTO_BATCH_SIZE
     ) {
       const batch = candidates.slice(offset, offset + PHOTO_BATCH_SIZE);
-      // eslint-disable-next-line no-await-in-loop -- Each bounded multipart response is consumed before the next batch reuses the memory budget.
       const results = await this.#getPhotoBatch(
         batch,
         token,
@@ -938,7 +937,6 @@ export class GoogleDirectoryClient
         query.set("fields", responseMask.fields);
       }
       if (pageToken) query.set("pageToken", pageToken);
-      // eslint-disable-next-line no-await-in-loop -- Each users.list page token is returned by the preceding response.
       const response = await fetchWithRetry(
         `${DIRECTORY_USERS_ENDPOINT}?${query.toString()}`,
         {
@@ -962,7 +960,6 @@ export class GoogleDirectoryClient
           `Google Directory users.list HTTP ${String(response.status)}`,
         );
       }
-      // eslint-disable-next-line no-await-in-loop -- The current response body must be parsed before its next-page token is available.
       const parsed = UsersPageSchema.parse(await response.json());
       users.push(...parsed.users);
       pageToken = parsed.nextPageToken ?? "";

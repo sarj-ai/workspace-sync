@@ -373,7 +373,6 @@ async function mapWithConcurrency<Input, Output>(
 ): Promise<Output[]> {
   const output: Output[] = [];
   for (let index = 0; index < inputs.length; index += concurrency) {
-    // eslint-disable-next-line no-await-in-loop -- Sequential batches enforce the provider concurrency ceiling.
     const batch = await Promise.all(
       inputs.slice(index, index + concurrency).map(transform),
     );

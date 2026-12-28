@@ -82,11 +82,9 @@ export class D1WorkspaceLedgerHistoryIndex implements WorkspaceLedgerHistoryInde
       pageNumber < MAX_PAGES_PER_BATCH;
       pageNumber += 1
     ) {
-      // eslint-disable-next-line no-await-in-loop -- Each committed page fences the next provider boundary.
       const checkpoint = await this.#readCheckpoint(scope);
 
       const page = PageSchema.parse(
-        // eslint-disable-next-line no-await-in-loop -- Timestamp pagination resumes from the last durable page.
         await read({
           latest: checkpoint.scanBefore,
           oldest: checkpoint.syncedThrough,
@@ -99,7 +97,6 @@ export class D1WorkspaceLedgerHistoryIndex implements WorkspaceLedgerHistoryInde
         checkpoint.syncedThrough ??
         "0.000000";
       const before = page.hasMore ? (page.timestamps.at(-1) ?? null) : null;
-      // eslint-disable-next-line no-await-in-loop -- References and the page checkpoint commit in one transaction.
       const results = await this.#db.batch([
         this.#db
           .prepare(this.#sql.insertPage)
@@ -125,7 +122,6 @@ export class D1WorkspaceLedgerHistoryIndex implements WorkspaceLedgerHistoryInde
       if (results[1]?.meta.changes !== 1)
         throw new Error("workspace_directory_ledger_history_index_fenced");
       if (!page.hasMore) {
-        // eslint-disable-next-line no-await-in-loop -- A complete range must be free of duplicate change keys.
         await this.#assertNoDuplicates(scope);
         return true;
       }

@@ -66,7 +66,7 @@ export async function abortWorkspaceDirectoryAnnouncements(
     async () => {
       for (const handles of handlesByBranch.values()) {
         for (const { change, handle } of handles) {
-          // eslint-disable-next-line no-await-in-loop -- Every prior branch announcement must reach an exact terminal state.
+          // eslint-disable-next-line @sarj/no-independent-await-in-loop -- Every prior branch announcement must reach an exact terminal state.
           await ledger.fail(handle, {
             text: `${change.text.replace("Workspace sync planned ·", "Workspace sync aborted ·")} · a later announcement failed; no provider mutation was attempted`,
           });
@@ -280,7 +280,6 @@ export async function prepareWorkspaceDirectoryLedgerHistory(
   const synchronize = ledger.synchronizeHistory?.bind(ledger);
   if (synchronize === undefined) return;
   for (let batch = 0; batch < 100; batch += 1) {
-    // eslint-disable-next-line no-await-in-loop -- Every bounded batch is durable before the next history range is read.
     const complete = await step.do(
       `${stepPrefix}:${String(batch)}`,
       STEP_CONFIG,
@@ -302,7 +301,7 @@ export async function preannounceChanges(
   const handles: WorkspaceDirectoryLedgerChangeHandle[] = [];
   try {
     for (const change of changes) {
-      // eslint-disable-next-line no-await-in-loop -- The ledger is ordered and every readback gates all provider writes.
+      // eslint-disable-next-line @sarj/no-independent-await-in-loop -- The ledger is ordered and every readback gates all provider writes.
       const handle = await ledger.preannounce({
         changeKey: `${planHash}:${change.changeKey}`,
         text: `${change.text} · plan ${planHash.slice(0, 12)}`,
@@ -315,7 +314,7 @@ export async function preannounceChanges(
     const cleanupErrors: unknown[] = [];
     for (const { change, handle } of handles) {
       try {
-        // eslint-disable-next-line no-await-in-loop -- Every already-written announcement must receive an exact abort state before the preflight fails.
+        // eslint-disable-next-line @sarj/no-independent-await-in-loop -- Every already-written announcement must receive an exact abort state before the preflight fails.
         await ledger.fail(handle, {
           text: `${change.text.replace("Workspace sync planned ·", "Workspace sync aborted ·")} · a later announcement failed; no provider mutation was attempted`,
         });
@@ -386,7 +385,7 @@ export async function executeBranchWithLedger(
       async () => {
         for (const { change, handle } of handles) {
           if (handle.state !== "completed") {
-            // eslint-disable-next-line no-await-in-loop -- Each exact ledger record is independently updated and read back.
+            // eslint-disable-next-line @sarj/no-independent-await-in-loop -- Each exact ledger record is independently updated and read back.
             await ledger.complete(handle, {
               text: `${change.text.replace("Workspace sync planned ·", "Workspace sync verified ·")} · ${result.detail}`,
             });
@@ -434,7 +433,7 @@ async function executeProviderStep(
         STEP_CONFIG,
         async () => {
           for (const { change, handle } of handles) {
-            // eslint-disable-next-line no-await-in-loop -- Preserve exact per-change failure evidence before surfacing the branch error.
+            // eslint-disable-next-line @sarj/no-independent-await-in-loop -- Preserve exact per-change failure evidence before surfacing the branch error.
             await ledger.fail(handle, {
               text: `${change.text.replace("Workspace sync planned ·", "Workspace sync failed ·")} · final provider and ledger state requires audit`,
             });

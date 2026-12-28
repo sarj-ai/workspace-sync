@@ -334,7 +334,7 @@ export class GitHubOrganizationApiPort implements MutatingGitHubOrganizationPort
         throw new GitHubOrganizationPinError();
       }
       // GitHub has no organization-wide direct-grant lookup; this bounded scan is deliberate.
-      // eslint-disable-next-line no-await-in-loop -- Serial reads enforce the global request budget.
+      // eslint-disable-next-line @sarj/no-independent-await-in-loop -- Serial reads enforce the global request budget.
       const collaborators = await observeStage("direct_grants", async () => {
         const actors = await this.#paginate(
           `/repos/${repository["full_name"]
@@ -694,7 +694,7 @@ export class GitHubOrganizationApiPort implements MutatingGitHubOrganizationPort
   ) {
     const memberships: TeamMembershipInput[] = [];
     for (const team of teams) {
-      // eslint-disable-next-line no-await-in-loop -- Serial reads enforce the global request budget.
+      // eslint-disable-next-line @sarj/no-independent-await-in-loop -- Serial reads enforce the global request budget.
       const { membership } = await this.#teamMembershipState(
         team.slug,
         identity,
@@ -720,7 +720,6 @@ export class GitHubOrganizationApiPort implements MutatingGitHubOrganizationPort
   ): Promise<boolean> {
     let cursor: null | string = null;
     for (let page = 1; page <= this.#maxPages; page++) {
-      // eslint-disable-next-line no-await-in-loop -- SAML cursor pagination is ordered and bounded.
       const response = await this.#request(
         "/graphql",
         {
@@ -734,14 +733,12 @@ export class GitHubOrganizationApiPort implements MutatingGitHubOrganizationPort
         budget,
       );
       if (!response.ok) {
-        // eslint-disable-next-line no-await-in-loop -- Bound and classify the failed response before terminating pagination.
         const failure = await githubHttpError(
           response,
           "observe saml identity",
         );
         throw failure;
       }
-      // eslint-disable-next-line no-await-in-loop -- Page parsing precedes cursor selection.
       const parsed = SamlResponseSchema.parse(await response.json());
       if (parsed.errors?.length)
         throw new Error("github_saml_identity_graphql_error");
@@ -907,17 +904,14 @@ export class GitHubOrganizationApiPort implements MutatingGitHubOrganizationPort
     const items: T[] = [];
     for (let page = 1; page <= this.#maxPages; page++) {
       const separator = basePath.includes("?") ? "&" : "?";
-      // eslint-disable-next-line no-await-in-loop -- Pagination is serialized and globally bounded.
       const response = await this.#request(
         `${basePath}${separator}per_page=${String(PAGE_SIZE)}&page=${String(page)}`,
         { method: "GET" },
         budget,
       );
       if (!response.ok) {
-        // eslint-disable-next-line no-await-in-loop -- Error bodies belong to the serialized page request.
         throw await githubHttpError(response, `paginate ${basePath}`);
       }
-      // eslint-disable-next-line no-await-in-loop -- Response parsing belongs to the serialized page request.
       const pageItems = z.array(itemSchema).parse(await response.json());
       items.push(...pageItems);
       if (pageItems.length < PAGE_SIZE) return items;

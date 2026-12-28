@@ -139,7 +139,6 @@ export class SlackApiTransport implements SlackApiCaller {
     const attempts = post ? 1 : 3;
     const sleep = this.#sleep ?? defaultSleep;
     for (let attempt = 1; attempt <= attempts; attempt++) {
-      // eslint-disable-next-line no-await-in-loop -- Each retry decision depends on the preceding Slack response.
       const result = await this.#requestWithWriteClassification(
         method,
         data,
@@ -149,7 +148,6 @@ export class SlackApiTransport implements SlackApiCaller {
       );
       const parsed = SlackErrorSchema.safeParse(result.body);
       if (!parsed.success) return result;
-      // eslint-disable-next-line no-await-in-loop -- Retry-After must elapse before the next Slack request.
       await retrySlackApplicationError({
         attempt,
         attempts,
@@ -180,7 +178,6 @@ export class SlackApiTransport implements SlackApiCaller {
       if (cursor) seenCursors.add(cursor);
       const params: Record<string, string> = { limit: "200" };
       if (cursor) params.cursor = cursor;
-      // eslint-disable-next-line no-await-in-loop -- Each users.list cursor is returned by the preceding page.
       const response = await this.call("users.list", params, runId, {
         deadlineAt,
       });
@@ -313,7 +310,6 @@ async function readBoundedSlackResponse(
         throw new Error(`Slack ${method} response exceeds size limit`);
       }
       parts.push(decoder.decode(chunk.value, { stream: true }));
-      // eslint-disable-next-line no-await-in-loop -- Each chunk must be bounded before the next read.
       chunk = await Promise.race([reader.read(), deadline]);
     }
     parts.push(decoder.decode());

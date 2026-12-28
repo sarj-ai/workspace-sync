@@ -489,7 +489,7 @@ async function hydrateSlackProfiles(
     if (Date.now() >= deadlineAt) {
       throw new Error("Org sync run exceeded its profile hydration deadline");
     }
-    // eslint-disable-next-line no-await-in-loop -- Keep rate-limited profile hydration sequential and check the deadline before each request.
+    // eslint-disable-next-line @sarj/no-independent-await-in-loop -- Keep rate-limited profile hydration sequential and check the deadline before each request.
     const profile = await slack.getProfile(member.id, runId, deadlineAt);
     exactProfiles.set(member.id, profile);
   }

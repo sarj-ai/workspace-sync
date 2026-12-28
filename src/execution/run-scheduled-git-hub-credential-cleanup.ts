@@ -274,18 +274,15 @@ class CredentialCleanupClient {
   async #list<T>(path: string, schema: z.ZodType<T>): Promise<T[]> {
     const items: T[] = [];
     for (let page = 1; page <= MAX_PAGES; page++) {
-      // eslint-disable-next-line no-await-in-loop -- Complete, bounded pagination precedes any deletion.
       const response = await this.#request(
         `${path}${path.includes("?") ? "&" : "?"}per_page=${String(PAGE_SIZE)}&page=${String(page)}`,
       );
       if (!response.ok) {
-        // eslint-disable-next-line no-await-in-loop -- Dispose each failed page before refusing the incomplete inventory.
         await response.body?.cancel();
         throw new Error(
           `github_credential_cleanup_inventory_http_${String(response.status)}`,
         );
       }
-      // eslint-disable-next-line no-await-in-loop -- Parsing is part of each serialized page read.
       const rows = z.array(schema).parse(await response.json());
       items.push(...rows);
       if (rows.length < PAGE_SIZE) return items;

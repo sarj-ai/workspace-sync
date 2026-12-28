@@ -130,7 +130,6 @@ export async function resolveGitHubInvitationActors(
     if (!actor) {
       if (actors.size >= 100)
         throw new Error("github_invitation_identity_read_limit");
-      // eslint-disable-next-line no-await-in-loop -- Serial hydration shares the bounded caller request budget.
       actor = GitHubOrganizationActorSchema.parse(await readActor(login));
       if (actor.login.toLowerCase() !== login)
         throw new Error("github_invitation_identity_conflict");

@@ -25,7 +25,6 @@ export async function readExactGroupMembers(
     if (pageToken) seen.add(pageToken);
     const query = new URLSearchParams({ maxResults: "200" });
     if (pageToken) query.set("pageToken", pageToken);
-    // eslint-disable-next-line no-await-in-loop -- The next page depends on this response token.
     const response = await request(
       `https://admin.googleapis.com/admin/directory/v1/groups/${encodeURIComponent(groupId)}/members?${query.toString()}`,
     );
@@ -33,7 +32,6 @@ export async function readExactGroupMembers(
       void response.body?.cancel().catch(() => undefined);
       throw new Error(`${label} HTTP ${String(response.status)}`);
     }
-    // eslint-disable-next-line no-await-in-loop -- Decode this page before resolving its successor.
     const body: unknown = await response.json();
     const parsed = GoogleGroupMembersPageSchema.parse(body);
     members.push(...parsed.members);

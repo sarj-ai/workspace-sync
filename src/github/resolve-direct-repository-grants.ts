@@ -87,7 +87,6 @@ export async function resolveDirectRepositoryGrants<
   const cursors = new Set<string>();
   let cursor: null | string = null;
   for (let page = 1; page <= maxPages; page++) {
-    // eslint-disable-next-line no-await-in-loop -- Each GraphQL cursor depends on the preceding complete page.
     const response = await graphql(DIRECT_GRANTS_QUERY, {
       cursor,
       name,

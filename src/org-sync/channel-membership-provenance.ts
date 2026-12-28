@@ -118,7 +118,7 @@ export class D1ChannelMembershipProvenanceRepository implements ChannelMembershi
     );
     for (const observation of input.observations) {
       if (!observation.afterMember) continue;
-      // eslint-disable-next-line no-await-in-loop -- each observation is conditionally persisted from prior durable state.
+      // eslint-disable-next-line @sarj/no-independent-await-in-loop -- each observation is conditionally persisted from prior durable state.
       const existing = await this.#db
         .prepare(
           `SELECT COUNT(*) AS count FROM slack_channel_membership_provenance
@@ -129,7 +129,6 @@ export class D1ChannelMembershipProvenanceRepository implements ChannelMembershi
       const automationCreated = !observation.beforeMember;
       if (!automationCreated && (existing?.count ?? 0) === 0) continue;
       if (automationCreated) {
-        // eslint-disable-next-line no-await-in-loop -- D1 provenance writes are serialized per observed edge.
         await this.#db
           .prepare(
             `INSERT INTO slack_channel_membership_provenance
@@ -147,7 +146,6 @@ export class D1ChannelMembershipProvenanceRepository implements ChannelMembershi
           )
           .run();
       } else {
-        // eslint-disable-next-line no-await-in-loop -- D1 provenance writes are serialized per observed edge.
         await this.#db
           .prepare(
             `UPDATE slack_channel_membership_provenance SET last_verified_at_ms = ?3
@@ -156,7 +154,6 @@ export class D1ChannelMembershipProvenanceRepository implements ChannelMembershi
           .bind(observation.channelId, observation.slackUserId, now)
           .run();
       }
-      // eslint-disable-next-line no-await-in-loop -- source reference follows its durable membership record.
       await this.#db
         .prepare(
           `INSERT INTO slack_channel_membership_provenance_source
@@ -188,7 +185,7 @@ export class D1ChannelMembershipProvenanceRepository implements ChannelMembershi
     if (input.slackUserIds.length === 0) return;
     const now = Date.now();
     for (const userId of new Set(input.slackUserIds)) {
-      // eslint-disable-next-line no-await-in-loop -- each source release is independently durable.
+      // eslint-disable-next-line @sarj/no-independent-await-in-loop -- each source release is independently durable.
       await this.#db
         .prepare(
           `UPDATE slack_channel_membership_provenance_source
@@ -349,7 +346,7 @@ export async function removeProvenanceQualifiedChannelMemberships(input: {
     0,
     Math.max(0, input.maxRemovals),
   )) {
-    // eslint-disable-next-line no-await-in-loop -- destructive candidates are intentionally serialized.
+    // eslint-disable-next-line @sarj/no-independent-await-in-loop -- destructive candidates are intentionally serialized.
     if (await removeOneProvenanceQualifiedChannelMembership(input, candidate))
       removed++;
   }

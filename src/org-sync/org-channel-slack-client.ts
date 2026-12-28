@@ -404,7 +404,6 @@ export class OrgChannelSlackClient implements IOrgChannelSlackClient {
         limit: "200",
       };
       if (cursor) params.cursor = cursor;
-      // eslint-disable-next-line no-await-in-loop -- Each conversations.members cursor is returned by the preceding page.
       const response = await this.#transport.call(
         "conversations.members",
         params,
@@ -475,7 +474,6 @@ export class OrgChannelSlackClient implements IOrgChannelSlackClient {
       index < candidates.length;
       index += CHANNEL_HYDRATION_CONCURRENCY
     ) {
-      // eslint-disable-next-line no-await-in-loop -- Drain each bounded read batch before advancing or reporting a failure.
       const results = await Promise.allSettled(
         candidates
           .slice(index, index + CHANNEL_HYDRATION_CONCURRENCY)
@@ -915,7 +913,6 @@ export class OrgChannelSlackClient implements IOrgChannelSlackClient {
         types: "public_channel,private_channel",
       };
       if (cursor) params.cursor = cursor;
-      // eslint-disable-next-line no-await-in-loop -- Each conversations.list cursor is returned by the preceding page.
       const response = await this.#transport.call(
         "conversations.list",
         params,

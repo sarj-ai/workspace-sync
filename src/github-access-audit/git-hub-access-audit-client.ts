@@ -414,7 +414,6 @@ export class GitHubAccessAuditClient implements GitHubAccessAuditReader {
     const cursors = new Set<string>();
     for (let page = 1; page <= this.#maxPages; page++) {
       const response = SamlResponseSchema.parse(
-        // eslint-disable-next-line no-await-in-loop -- GraphQL cursor pagination is ordered and bounded.
         await this.#graphql(SAML_IDENTITIES_QUERY, {
           cursor,
           organization: this.#organization,
@@ -474,7 +473,6 @@ export class GitHubAccessAuditClient implements GitHubAccessAuditReader {
       });
 
       const parsed = ScimPageSchema.parse(
-        // eslint-disable-next-line no-await-in-loop -- SCIM index pagination is ordered and bounded.
         await this.#request(
           `${GITHUB_API}/scim/v2/organizations/${this.#org()}/Users?${query.toString()}`,
           { headers: { accept: "application/scim+json" }, method: "GET" },
@@ -519,12 +517,13 @@ export class GitHubAccessAuditClient implements GitHubAccessAuditReader {
     for (let page = 1; page <= this.#maxPages; page++) {
       const separator = path.includes("?") ? "&" : "?";
 
-      const parsed = z.array(itemSchema).parse(
-        // eslint-disable-next-line no-await-in-loop -- REST pagination is ordered and bounded.
-        await this.#getJson(
-          `${path}${separator}per_page=${String(PAGE_SIZE)}&page=${String(page)}`,
-        ),
-      );
+      const parsed = z
+        .array(itemSchema)
+        .parse(
+          await this.#getJson(
+            `${path}${separator}per_page=${String(PAGE_SIZE)}&page=${String(page)}`,
+          ),
+        );
       items.push(...parsed);
       if (parsed.length < PAGE_SIZE) return items;
     }
@@ -610,7 +609,6 @@ async function boundedMap<Input, Output>(
 ): Promise<Output[]> {
   const output: Output[] = [];
   for (let offset = 0; offset < items.length; offset += DETAIL_CONCURRENCY) {
-    // eslint-disable-next-line no-await-in-loop -- Complete each bounded provider batch before admitting the next.
     const batch = await Promise.all(
       items.slice(offset, offset + DETAIL_CONCURRENCY).map(operation),
     );

@@ -383,7 +383,6 @@ export class GoogleOrgChartDriveClient implements OrgChartDriveClient {
         supportsAllDrives: "true",
       });
       if (pageToken !== undefined) query.set("pageToken", pageToken);
-      // eslint-disable-next-line no-await-in-loop -- Google Drive permission pages must be validated in cursor order.
       const response = await fetchWithRetry(
         `${DRIVE_FILES_ENDPOINT}/${encodeURIComponent(this.#options.fileId)}/permissions?${query.toString()}`,
         { headers: this.#headers(token) },
@@ -394,7 +393,6 @@ export class GoogleOrgChartDriveClient implements OrgChartDriveClient {
           `Pinned Google Drive org chart permissions unavailable (HTTP ${String(response.status)})`,
         );
       }
-      // eslint-disable-next-line no-await-in-loop -- The current page determines whether another request is safe.
       const parsed = PermissionsSchema.parse(await response.json());
       permissions.push(...parsed.permissions);
       if (parsed.nextPageToken === undefined) {

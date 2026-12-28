@@ -308,7 +308,7 @@ async function repairAppliedReceipts(
     );
     if (branchResult === undefined)
       throw new Error("workspace_workflow_recovery_branch_missing");
-    // eslint-disable-next-line no-await-in-loop -- Verify every original branch receipt before repairing the summary.
+    // eslint-disable-next-line @sarj/no-independent-await-in-loop -- Verify every original branch receipt before repairing the summary.
     const verified = await changeLedger.repairCompleted(
       item.handle,
       {

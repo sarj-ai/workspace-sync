@@ -244,7 +244,6 @@ export class GoogleAccessAuditClient implements IGoogleAccessAuditClient {
       if (seenEmails.size >= 100)
         throw new Error("Google group traversal exceeded 100 groups");
       seenEmails.add(normalize(email));
-      // eslint-disable-next-line no-await-in-loop -- Each group failure is isolated so the audit preserves partial evidence.
       const groupRead = await this.#readGroup(email, runId, issues, deadlineAt);
       if (groupRead.kind === "failed") {
         groupTraversalComplete = false;
@@ -308,7 +307,6 @@ export class GoogleAccessAuditClient implements IGoogleAccessAuditClient {
           startTime: start,
         });
         if (pageToken) query.set("pageToken", pageToken);
-        // eslint-disable-next-line no-await-in-loop -- Reports pagination is ordered and capped.
         const response = await fetchWithRetry(
           `${REPORTS_ENDPOINT}?${query.toString()}`,
           {
@@ -325,7 +323,6 @@ export class GoogleAccessAuditClient implements IGoogleAccessAuditClient {
           },
         );
         if (!response.ok) {
-          // eslint-disable-next-line no-await-in-loop -- Cancel the current paginated response before returning partial data.
           await response.body?.cancel();
           return {
             events,
@@ -333,7 +330,6 @@ export class GoogleAccessAuditClient implements IGoogleAccessAuditClient {
             status: events.length > 0 ? "partial" : "unavailable",
           };
         }
-        // eslint-disable-next-line no-await-in-loop -- Parse follows the bounded request above.
         const parsed = ReportsPageSchema.parse(await response.json());
         events.push(...membershipEvents(parsed));
         pageToken = parsed.nextPageToken ?? "";

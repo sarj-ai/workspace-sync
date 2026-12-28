@@ -174,9 +174,7 @@ export class PosthogMembershipClient implements IPosthogMembershipClient {
       if (seen.size >= MAX_PAGES || seen.has(url.href))
         throw new Error("posthog_pagination_bound");
       seen.add(url.href);
-      // eslint-disable-next-line no-await-in-loop -- The provider supplies the next page only after the current response.
       const response = await this.#request(url, "GET", undefined, deadlineAt);
-      // eslint-disable-next-line no-await-in-loop -- Validate the current page before following its pagination link.
       const page = pageSchema.parse(await response.json());
       result.push(...page.results);
       url = page.next === null ? null : new URL(page.next, this.#origin);

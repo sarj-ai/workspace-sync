@@ -235,7 +235,7 @@ export class PagerDutyTeamReader
     );
     const memberships: PagerDutyTeamSnapshot["memberships"][number][] = [];
     for (const teamId of teamIds.toSorted()) {
-      // eslint-disable-next-line no-await-in-loop -- Team-member pagination shares one bounded request budget.
+      // eslint-disable-next-line @sarj/no-independent-await-in-loop -- Team-member pagination shares one bounded request budget.
       const members = await this.#pages(
         `/teams/${encodeURIComponent(teamId)}/members`,
         (value) => {
@@ -320,12 +320,10 @@ export class PagerDutyTeamReader
         limit: String(PAGE_SIZE),
         offset: String(offset),
       });
-      // eslint-disable-next-line no-await-in-loop -- Offset pagination is ordered and bounded.
       const response = await this.#request(
         `${path}?${query.toString()}`,
         budget,
       );
-      // eslint-disable-next-line no-await-in-loop -- Each page is parsed before selecting the next offset.
       const parsed = parsePage(await response.json());
       if (parsed.offset !== offset)
         throw new Error("pagerduty_team_sync_invalid_page");

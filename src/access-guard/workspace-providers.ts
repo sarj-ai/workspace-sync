@@ -217,7 +217,6 @@ export class GitHubOrganizationAccessProvider implements GitHubAccessAuditProvid
     const items: T[] = [];
     for (let page = 1; page <= MAX_PAGES; page++) {
       const separator = path.includes("?") ? "&" : "?";
-      // eslint-disable-next-line no-await-in-loop -- GitHub REST pagination is ordered and bounded.
       const response = await this.#fetchImpl(
         `${GITHUB_API}${path}${separator}per_page=100&page=${String(page)}`,
         {
@@ -236,7 +235,6 @@ export class GitHubOrganizationAccessProvider implements GitHubAccessAuditProvid
           `github_organization_access_http_${String(response.status)}`,
         );
       }
-      // eslint-disable-next-line no-await-in-loop -- Each page is validated before advancing.
       const parsed = z.array(itemSchema).parse(await response.json());
       items.push(...parsed);
       if (parsed.length < 100) return items;
@@ -263,7 +261,6 @@ export class PagerDutyAccessProvider implements EmailAccessAuditProvider {
         limit: "100",
         offset: String(offset),
       });
-      // eslint-disable-next-line no-await-in-loop -- PagerDuty pagination is offset-ordered and bounded.
       const response = await this.#fetchImpl(
         `${PAGERDUTY_API}/users?${query.toString()}`,
         {
@@ -276,7 +273,6 @@ export class PagerDutyAccessProvider implements EmailAccessAuditProvider {
       );
       if (!response.ok)
         throw new Error(`pagerduty_users_http_${String(response.status)}`);
-      // eslint-disable-next-line no-await-in-loop -- Each page must be parsed before selecting the next offset.
       const parsed = PagerDutyUsersPageSchema.parse(await response.json());
       accounts.push(
         ...parsed.users.map((user) => ({

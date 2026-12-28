@@ -1120,7 +1120,6 @@ export class OrgChannelSyncService
     }
     let writes = 0;
     for (const expected of additions) {
-      // eslint-disable-next-line no-await-in-loop -- each invitation has its own channel check, lease check and provider readback.
       const result = await this.#applyDirectChannelAddition(
         expected,
         runId,
@@ -1350,7 +1349,7 @@ export class OrgChannelSyncService
           "Google source authority renewed or became ambiguous before channel removal",
         );
       }
-      // eslint-disable-next-line no-await-in-loop -- every recorded Slack source is independently re-read.
+      // eslint-disable-next-line @sarj/no-independent-await-in-loop -- every recorded Slack source is independently re-read.
       const liveSource = await getUserGroupById(
         source.slackUserGroupId,
         runId,
@@ -1468,7 +1467,7 @@ export class OrgChannelSyncService
       for (const group of selectedGroups) {
         const attempt = { started: false };
         try {
-          // eslint-disable-next-line no-await-in-loop -- Each user-group mutation records its outcome before the next write consumes the configured limit.
+          // eslint-disable-next-line @sarj/no-independent-await-in-loop -- Each user-group mutation records its outcome before the next write consumes the configured limit.
           await this.#applyUserGroup(
             group,
             attempt,
@@ -1921,7 +1920,7 @@ export class OrgChannelSyncService
       expected.automationOwnership.allowedChannelIds,
     );
     for (const channelId of captureChannelIds) {
-      // eslint-disable-next-line no-await-in-loop -- each pre-write snapshot is provenance evidence.
+      // eslint-disable-next-line @sarj/no-independent-await-in-loop -- each pre-write snapshot is provenance evidence.
       const members = await this.#slack.listChannelMembers(
         channelId,
         correlationId,
@@ -1948,7 +1947,7 @@ export class OrgChannelSyncService
     const observations: ChannelMembershipObservation[] = [];
     for (const [channelId, beforeMembers] of before) {
       const afterMembers = new Set(
-        // eslint-disable-next-line no-await-in-loop -- exact post-write snapshots close provenance evidence.
+        // eslint-disable-next-line @sarj/no-independent-await-in-loop -- exact post-write snapshots close provenance evidence.
         await this.#slack.listChannelMembers(
           channelId,
           correlationId,

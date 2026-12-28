@@ -381,7 +381,7 @@ async function recoverStaleNoDispatchTicks(
       context.scheduledAtMs,
     );
   for (const candidate of candidates) {
-    // eslint-disable-next-line no-await-in-loop -- recovery is intentionally serialized by exact tick.
+    // eslint-disable-next-line @sarj/no-independent-await-in-loop -- recovery is intentionally serialized by exact tick.
     await recoverStaleNoDispatchTick(dependencies, candidate);
   }
 }

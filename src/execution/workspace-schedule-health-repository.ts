@@ -635,7 +635,7 @@ export class WorkspaceScheduleHealthRepository<
       .all();
     const ticks: WorkspaceScheduleTick[] = [];
     for (const row of rows.results) {
-      // eslint-disable-next-line no-await-in-loop -- every immutable candidate is independently validated.
+      // eslint-disable-next-line @sarj/no-independent-await-in-loop -- every immutable candidate is independently validated.
       const stored = await this.#validateStored(parseRow(row));
       if (
         stored.tick.execution !== undefined ||
@@ -1146,10 +1146,9 @@ async function validateStoredExecution(stored: StoredTick): Promise<void> {
     throw conflict();
   if (stored.tick.branchAttempts) {
     for (const attempt of stored.tick.branchAttempts) {
-      // eslint-disable-next-line no-await-in-loop -- Every stored attempt must bind its exact original receipt set.
+      // eslint-disable-next-line @sarj/no-independent-await-in-loop -- Every stored attempt must bind its exact original receipt set.
       if (!(await branchAttemptReceiptsMatch(attempt, execution)))
         throw conflict();
-      // eslint-disable-next-line no-await-in-loop -- Each protocol claim must bind its exact signed operation.
       await validateGithubDispatchClaim(attempt, execution);
     }
   }

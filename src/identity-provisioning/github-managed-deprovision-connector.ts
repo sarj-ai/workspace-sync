@@ -598,7 +598,6 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
   ): Promise<T[]> {
     const items: T[] = [];
     for (let page = 1; page <= 10; page += 1) {
-      // eslint-disable-next-line no-await-in-loop -- Bounded serial pagination must prove complete inventory before absence.
       const response = await this.#fetchImpl(
         `${url}${url.includes("?") ? "&" : "?"}per_page=100&page=${String(page)}`,
         {
@@ -607,13 +606,11 @@ export class GitHubManagedDeprovisionConnector implements ManagedIdentityProvide
         },
       );
       if (!response.ok) {
-        // eslint-disable-next-line no-await-in-loop -- Dispose the failed page before surfacing the incomplete inventory.
         await response.body?.cancel();
         throw new Error(
           `github_residual_access_inventory_http_${String(response.status)}`,
         );
       }
-      // eslint-disable-next-line no-await-in-loop -- Each page must validate before the next request.
       const batch = z.array(schema).parse(await response.json());
       items.push(...batch);
       if (

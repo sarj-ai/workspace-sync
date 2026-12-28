@@ -667,7 +667,7 @@ async function planAccounts(
   const observedByUserId = new Map<string, GitHubObservedOrganizationAccount>();
   for (const projected of projection.plans) {
     const observed = GitHubObservedOrganizationAccountSchema.parse(
-      // eslint-disable-next-line no-await-in-loop -- Provider reads are intentionally serialized and bounded by the adapter.
+      // eslint-disable-next-line @sarj/no-independent-await-in-loop -- Provider reads are intentionally serialized and bounded by the adapter.
       await readPort.observeAccount(
         projected.desired.kind === "present"
           ? {

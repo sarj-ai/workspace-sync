@@ -461,17 +461,13 @@ export async function executeGitHubOrganizationPlan(
   }
   const receipts: z.output<typeof GitHubMutationReceiptSchema>[] = [];
   for (const operation of currentPlan.operations) {
-    // eslint-disable-next-line no-await-in-loop -- Refresh sole lifecycle authority before every ordered write.
     await assertFreshDesiredAuthority(plan.desired, refreshDesired);
-    // eslint-disable-next-line no-await-in-loop -- Every ordered mutation consumes the same immutable subject reservation.
     await reserveIdentityWriteBudget(
       identityBudget,
       plan.desired.subject.googleUserId,
     );
-    // eslint-disable-next-line no-await-in-loop -- Reservation persistence must not outlive the final authority check.
     await assertFreshDesiredAuthority(plan.desired, refreshDesired);
     const receipt = GitHubMutationReceiptSchema.parse(
-      // eslint-disable-next-line no-await-in-loop -- Ordered mutations preserve least-privilege transitions.
       await port.execute(operation, () =>
         assertFreshDesiredAuthority(plan.desired, refreshDesired),
       ),

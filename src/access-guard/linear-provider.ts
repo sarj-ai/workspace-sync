@@ -112,7 +112,6 @@ export class LinearAccessProvider implements LinearProfileProviderContract {
     const users: LinearProfileAccount[] = [];
     let after: null | string = null;
     for (let page = 1; page <= 20; page++) {
-      // eslint-disable-next-line no-await-in-loop -- Linear pagination is cursor-ordered and bounded.
       const raw = await this.#graphql(
         `query AccessGuardUsers($after: String) {
           users(first: 100, after: $after) {
